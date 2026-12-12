@@ -36,11 +36,13 @@ def _snapshot():
 
 
 def run_fanficfare(job_id, url, update_mode, adult, personal_ini):
-    from fanficfare import cli as fff_cli  # imported lazily so the UI starts fast
-
     job = JOBS[job_id]
-    with RUN_LOCK:
+    with RUN_LOCK:                      # "queued" now means: waiting behind another download
         job["status"] = "running"
+
+        # Cached after first import (and usually already loaded by _warm_up()).
+        from fanficfare import cli as fff_cli
+
         argv = ["-f", "epub", "--non-interactive"]
         if adult:
             argv += ["-o", "is_adult=true"]
@@ -48,7 +50,7 @@ def run_fanficfare(job_id, url, update_mode, adult, personal_ini):
             argv.append("--force")
         elif update_mode == "update":
             argv.append("-u")
-        if personal_ini and Path(personal_ini).is_file():
+        if personal_ini and os.path.isfile(personal_ini):
             argv += ["-c", str(personal_ini)]
         argv.append(url)
 
@@ -57,7 +59,7 @@ def run_fanficfare(job_id, url, update_mode, adult, personal_ini):
         error = None
         old_cwd = os.getcwd()
         try:
-            os.chdir(LIBRARY)
+            os.chdir(LIBRARY)           # FanFicFare writes into the current directory
             with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
                 fff_cli.main(argv)
         except SystemExit as e:
@@ -70,17 +72,17 @@ def run_fanficfare(job_id, url, update_mode, adult, personal_ini):
 
         log = buf.getvalue()
         job["log"] = log[-4000:]
-        after = _snapshot()
-        changed = [n for n, m in after.items() if n not in before or m > before[n]]
-        if changed and not error:
-            changed.sort(key=lambda n: after[n], reverse=True)
-            job.update(status="done", filename=changed[0])
-        else:
-            if not error:
-                lines = [l for l in log.strip().splitlines() if l.strip()]
-                error = lines[-1] if lines else "No EPUB was produced."
-            job.update(status="error", error=error[:400])
 
+        if not error:
+            after = _snapshot()
+            changed = [n for n, m in after.items() if n not in before or m > before[n]]
+            if changed:
+                changed.sort(key=lambda n: after[n], reverse=True)
+                job.update(status="done", filename=changed[0])
+                return
+            lines = [l for l in log.strip().splitlines() if l.strip()]
+            error = lines[-1] if lines else "No EPUB was produced."
+        job.update(status="error", error=error[:400])
 
 @app.post("/api/download")
 def api_download():
