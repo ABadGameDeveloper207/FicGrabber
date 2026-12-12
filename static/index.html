@@ -105,7 +105,7 @@ function renderJobs(){
       : j.status==='error' ? '<div class="dot err">!</div>' : '<div class="spin"></div>';
     const sub = j.status==='done' ? 'Saved ' + esc(j.filename)
       : j.status==='error' ? '<span class="s err">'+esc(j.error||'Failed')+'</span>'
-      : (j.status==='queued' ? 'Queued…' : 'Fetching chapters…');
+      : (j.status==='queued' ? 'Queued…' : 'Fetching chapters…' + (j.tail ? '<br>' + esc(j.tail) : ''));
     return `<div class="job">${icon}<div class="u">${esc(j.url)}<div class="s">${sub}</div></div></div>`;
   }).join('');
 }
