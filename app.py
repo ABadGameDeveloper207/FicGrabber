@@ -153,6 +153,15 @@ def manifest():
 def sw():
     return send_from_directory(STATIC, "sw.js", mimetype="application/javascript")
 
+def _warm_up():
+    try:
+        from fanficfare import cli  # noqa: F401  (just loads the site adapters)
+    except Exception:
+        pass
+
+
+threading.Thread(target=_warm_up, daemon=True).start()
+
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), threaded=True)
