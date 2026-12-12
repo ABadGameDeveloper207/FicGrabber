@@ -34,7 +34,20 @@ RUN_LOCK = threading.Lock()
 def _snapshot():
     return {p.name: p.stat().st_mtime for p in LIBRARY.glob("*.epub")}
 
+class _LiveLog(io.StringIO):
+    """Mirrors FanFicFare's output into the job so the UI can show progress."""
 
+    def __init__(self, job):
+        super().__init__()
+        self.job = job
+
+    def write(self, s):
+        n = super().write(s)
+        lines = [l for l in self.getvalue().splitlines() if l.strip()]
+        if lines:
+            self.job["tail"] = lines[-1][:160]
+        return n
+        
 def run_fanficfare(job_id, url, update_mode, adult, personal_ini):
     job = JOBS[job_id]
     with RUN_LOCK:                      # "queued" now means: waiting behind another download
@@ -55,7 +68,7 @@ def run_fanficfare(job_id, url, update_mode, adult, personal_ini):
         argv.append(url)
 
         before = _snapshot()
-        buf = io.StringIO()
+        buf = _LiveLog(job)
         error = None
         old_cwd = os.getcwd()
         try:
