@@ -71,6 +71,9 @@ tasks.register('syncStatic', Copy) {
     from("$rootDir/../static")
     into("$projectDir/src/main/assets/static")
 }
-tasks.matching { it.name == 'preBuild' }.configureEach {
-    dependsOn 'syncServer', 'syncStatic'
+// Run both copies before any other task, so nothing reads those folders too early.
+tasks.configureEach { t ->
+    if (!(t.name in ['syncServer', 'syncStatic', 'clean'])) {
+        t.dependsOn 'syncServer', 'syncStatic'
+    }
 }
