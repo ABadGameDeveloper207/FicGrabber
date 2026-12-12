@@ -26,9 +26,12 @@
   h1 span { color:var(--accent); }
   .sub { color:var(--muted); margin:0 0 20px; font-size:14px; }
   .card { background:var(--card); border-radius:18px; padding:16px; margin-bottom:20px; }
-  input[type=url] { width:100%; font:inherit; color:var(--fg); background:var(--card2);
-    border:2px solid transparent; border-radius:12px; padding:14px; outline:none; }
-  input[type=url]:focus { border-color:var(--accent); }
+  input[type=url], input[type=text], input[type=number], textarea {
+    width:100%; font:inherit; color:var(--fg); background:var(--card2);
+    border:2px solid transparent; border-radius:12px; padding:12px; outline:none; }
+  input[type=url] { padding:14px; }
+  input:focus, textarea:focus { border-color:var(--accent); }
+  textarea { min-height:110px; font:13px/1.4 ui-monospace,Menlo,Consolas,monospace; resize:vertical; }
   .row { display:flex; gap:10px; align-items:center; margin-top:12px; flex-wrap:wrap; }
   select { font:inherit; color:var(--fg); background:var(--card2); border:0; border-radius:10px; padding:10px; flex:1; min-width:0; }
   label.chk { display:flex; gap:8px; align-items:center; font-size:14px; color:var(--muted); }
@@ -36,6 +39,7 @@
     background:var(--accent); color:#1d1b2e; cursor:pointer; width:100%; margin-top:14px; }
   button:active { transform:scale(.98); }
   button:disabled { opacity:.5; }
+  button.sec { background:var(--card2); color:var(--fg); width:auto; margin-top:0; padding:10px 14px; font-weight:500; }
   .job { display:flex; gap:12px; align-items:center; padding:12px 0; border-top:1px solid var(--card2); font-size:14px; }
   .job:first-child { border-top:0; }
   .job .u { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -56,15 +60,31 @@
   a.icon { width:42px; height:42px; border-radius:12px; flex:none; font-size:18px; text-decoration:none; }
   .empty { color:var(--muted); text-align:center; padding:30px 0; }
   .toast { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 20px); transform:translateX(-50%) translateY(120px);
-    background:var(--fg); color:var(--bg); padding:12px 18px; border-radius:12px; font-size:14px; transition:transform .25s; max-width:90vw; }
+    background:var(--fg); color:var(--bg); padding:12px 18px; border-radius:12px; font-size:14px; transition:transform .25s; max-width:90vw; z-index:9; }
   .toast.show { transform:translateX(-50%) translateY(0); }
+ 
+  /* settings */
+  details.card summary { cursor:pointer; font-weight:600; list-style:none; display:flex; justify-content:space-between; align-items:center; }
+  details.card summary::-webkit-details-marker { display:none; }
+  details.card summary::after { content:"▾"; color:var(--muted); transition:transform .2s; }
+  details.card[open] summary::after { transform:rotate(180deg); }
+  .grp { font-size:12px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); margin:18px 0 6px; }
+  .grp:first-of-type { margin-top:14px; }
+  .field { margin-top:10px; }
+  .field > label { display:block; font-size:13px; color:var(--muted); margin-bottom:4px; }
+  .field .hint { font-size:12px; color:var(--muted); margin-top:4px; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .folder { display:flex; gap:10px; align-items:center; background:var(--card2); border-radius:12px; padding:10px 12px; }
+  .folder .fn { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
+  .btns { display:flex; gap:10px; margin-top:16px; }
+  .btns button { margin-top:0; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Fic<span>Grab</span></h1>
   <p class="sub">Paste a story link. FanFicFare builds the EPUB.</p>
-
+ 
   <form class="card" id="form">
     <input type="url" id="url" placeholder="https://archiveofourown.org/works/…" autocomplete="off" autocapitalize="off" spellcheck="false" required>
     <div class="row">
@@ -77,27 +97,104 @@
     </div>
     <button id="go" type="submit">Download EPUB</button>
   </form>
-
+ 
   <div class="card" id="jobsCard" hidden>
     <h2 style="margin-left:0">Downloads</h2>
     <div id="jobs"></div>
   </div>
-
+ 
+  <details class="card" id="settings">
+    <summary>Settings</summary>
+ 
+    <div id="folderGroup" hidden>
+      <div class="grp">Save location</div>
+      <div class="folder">
+        <div class="fn" id="folderName">Downloads/FicGrab (default)</div>
+        <button type="button" class="sec" id="pickFolder">Choose</button>
+        <button type="button" class="sec" id="clearFolder" hidden>Reset</button>
+      </div>
+      <div class="hint" style="font-size:12px;color:var(--muted);margin-top:6px">Finished EPUBs are copied here automatically (while the app is open). Re-downloading a story replaces its file.</div>
+    </div>
+ 
+    <div class="grp">File</div>
+    <div class="field">
+      <label for="s_filename">File name template</label>
+      <input type="text" id="s_filename" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="hint">Placeholders like <code>${title}</code>, <code>${authorId}</code>, <code>${siteabbrev}</code>, <code>${storyId}</code>. <code>${formatext}</code> (.epub) is added if missing.</div>
+    </div>
+    <div class="field two">
+      <div>
+        <label for="s_epub" style="font-size:13px;color:var(--muted)">EPUB version</label>
+        <select id="s_epub"><option value="2.0">2.0 (most compatible)</option><option value="3.0">3.0</option></select>
+      </div>
+      <div>
+        <label for="s_chnum" style="font-size:13px;color:var(--muted)">Number chapters</label>
+        <select id="s_chnum"><option value="false">No</option><option value="true">Yes</option><option value="toconly">Contents only</option></select>
+      </div>
+    </div>
+    <div class="row">
+      <label class="chk"><input type="checkbox" id="s_titlepage"> Title page</label>
+      <label class="chk"><input type="checkbox" id="s_tocpage"> Contents page</label>
+    </div>
+ 
+    <div class="grp">Text</div>
+    <div class="field two">
+      <div>
+        <label for="s_align" style="font-size:13px;color:var(--muted)">Alignment</label>
+        <select id="s_align"><option value="justify">Justified</option><option value="left">Left</option></select>
+      </div>
+      <div>
+        <label for="s_family" style="font-size:13px;color:var(--muted)">Font</label>
+        <select id="s_family"><option value="">Reader default</option><option value="serif">Serif</option><option value="sans-serif">Sans-serif</option></select>
+      </div>
+    </div>
+    <div class="field two">
+      <div>
+        <label for="s_font" style="font-size:13px;color:var(--muted)">Text size (%)</label>
+        <input type="number" id="s_font" min="60" max="250" step="5" inputmode="numeric">
+      </div>
+      <div>
+        <label for="s_margin" style="font-size:13px;color:var(--muted)">Side margins (%)</label>
+        <input type="number" id="s_margin" min="0" max="15" step="1" inputmode="numeric">
+      </div>
+    </div>
+    <div class="field">
+      <label for="s_line">Line spacing</label>
+      <select id="s_line"><option value="">Reader default</option><option value="1.2">1.2</option><option value="1.4">1.4</option><option value="1.6">1.6</option><option value="1.8">1.8</option><option value="2.0">2.0</option></select>
+      <div class="hint">Some reader apps override fonts and spacing with their own settings.</div>
+    </div>
+ 
+    <div class="grp">Advanced</div>
+    <div class="field">
+      <label for="s_extra">Extra FanFicFare settings (ini format)</label>
+      <textarea id="s_extra" spellcheck="false" autocapitalize="off" placeholder="[defaults]&#10;include_subject_tags: genre, characters"></textarea>
+      <div class="hint">Any FanFicFare option, including site logins. Applied after the options above.</div>
+    </div>
+ 
+    <div class="btns">
+      <button type="button" id="saveSettings">Save settings</button>
+      <button type="button" class="sec" id="resetSettings">Defaults</button>
+    </div>
+    <div class="hint" style="font-size:12px;color:var(--muted);margin-top:10px">Settings apply to new downloads. To apply them to a story you already have, download it again with <b>Force rebuild</b>.</div>
+  </details>
+ 
   <h2>Library</h2>
   <div id="library"><div class="empty">Loading…</div></div>
-    <p style="text-align:center;margin-top:30px"><a href="/api/debug" style="color:var(--muted);font-size:12px">Debug info</a></p>
+ 
+  <p style="text-align:center;margin-top:30px"><a href="/api/debug" style="color:var(--muted);font-size:12px">Debug info</a></p>
 </div>
 <div class="toast" id="toast"></div>
-
+ 
 <script>
 const $ = s => document.querySelector(s);
 const jobs = new Map();
-
+const A = window.FicGrabAndroid || null;   // present only inside the Android app
+ 
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('show'),2600); }
-const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function fmtSize(b){ return b>1048576 ? (b/1048576).toFixed(1)+' MB' : Math.max(1,Math.round(b/1024))+' KB'; }
 function fmtDate(t){ return new Date(t*1000).toLocaleDateString(undefined,{month:'short',day:'numeric'}); }
-
+ 
 function renderJobs(){
   const list = [...jobs.values()].reverse();
   $('#jobsCard').hidden = !list.length;
@@ -110,17 +207,21 @@ function renderJobs(){
     return `<div class="job">${icon}<div class="u">${esc(j.url)}<div class="s">${sub}</div></div></div>`;
   }).join('');
 }
-
+ 
 async function poll(id){
   try {
     const r = await fetch('/api/jobs/'+id); const j = await r.json();
     jobs.set(id, j); renderJobs();
-    if (j.status==='done'){ toast('EPUB ready'); loadLibrary(); return; }
+    if (j.status==='done'){
+      toast('EPUB ready'); loadLibrary();
+      if (A && A.hasFolder()) A.saveToFolder(j.filename);   // copy into the chosen folder
+      return;
+    }
     if (j.status==='error'){ return; }
   } catch(e){}
   setTimeout(()=>poll(id), 1500);
 }
-
+ 
 $('#form').addEventListener('submit', async e => {
   e.preventDefault();
   const url = $('#url').value.trim();
@@ -135,7 +236,7 @@ $('#form').addEventListener('submit', async e => {
   } catch(err){ toast(err.message); }
   $('#go').disabled = false;
 });
-
+ 
 async function loadLibrary(){
   const items = await (await fetch('/api/library')).json();
   $('#library').innerHTML = items.length ? items.map(b => `
@@ -143,11 +244,11 @@ async function loadLibrary(){
       <div class="t"><div class="n">${esc(b.name.replace(/\.epub$/,'').replace(/_/g,' '))}</div>
         <div class="m">${fmtSize(b.size)} · ${fmtDate(b.modified)}</div></div>
       ${navigator.share ? `<button class="icon" data-share="${esc(b.name)}" aria-label="Share">⇪</button>` : ''}
-      <a class="icon open" href="/files/${encodeURIComponent(b.name)}" download aria-label="Download">↓</a>
+      <a class="icon open" href="/files/${encodeURIComponent(b.name)}" download aria-label="Save and open">↓</a>
       <button class="icon" data-del="${esc(b.name)}" aria-label="Delete">🗑</button>
     </div>`).join('') : '<div class="empty">No EPUBs yet. Paste a link above.</div>';
 }
-
+ 
 $('#library').addEventListener('click', async e => {
   const del = e.target.closest('[data-del]'), sh = e.target.closest('[data-share]');
   if (del){
@@ -163,13 +264,76 @@ $('#library').addEventListener('click', async e => {
     } catch(err){ if (err.name!=='AbortError') toast('Share failed'); }
   }
 });
-
+ 
+/* ---------------- settings ---------------- */
+function fillSettings(s){
+  $('#s_filename').value = s.filename_template;
+  $('#s_epub').value = s.epub_version;
+  $('#s_chnum').value = s.add_chapter_numbers;
+  $('#s_titlepage').checked = !!s.include_titlepage;
+  $('#s_tocpage').checked = !!s.include_tocpage;
+  $('#s_align').value = s.text_align;
+  $('#s_family').value = s.font_family;
+  $('#s_font').value = s.font_size_pct;
+  $('#s_margin').value = s.margin_pct;
+  $('#s_line').value = s.line_height;
+  $('#s_extra').value = s.extra_ini;
+}
+function readSettings(){
+  return {
+    filename_template: $('#s_filename').value,
+    epub_version: $('#s_epub').value,
+    add_chapter_numbers: $('#s_chnum').value,
+    include_titlepage: $('#s_titlepage').checked,
+    include_tocpage: $('#s_tocpage').checked,
+    text_align: $('#s_align').value,
+    font_family: $('#s_family').value,
+    font_size_pct: $('#s_font').value,
+    margin_pct: $('#s_margin').value,
+    line_height: $('#s_line').value,
+    extra_ini: $('#s_extra').value,
+  };
+}
+async function loadSettings(){
+  try { fillSettings((await (await fetch('/api/settings')).json()).settings); } catch(e){}
+}
+$('#saveSettings').addEventListener('click', async () => {
+  try {
+    const r = await fetch('/api/settings', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(readSettings())});
+    fillSettings((await r.json()).settings);   // show what was actually saved (values are sanitised)
+    toast('Settings saved');
+  } catch(e){ toast('Could not save settings'); }
+});
+$('#resetSettings').addEventListener('click', async () => {
+  if (!confirm('Reset all settings to the defaults?')) return;
+  const r = await fetch('/api/settings/reset', {method:'POST'});
+  fillSettings((await r.json()).settings);
+  toast('Defaults restored');
+});
+ 
+/* ---------------- save folder (Android app only) ---------------- */
+function refreshFolder(){
+  if (!A) return;
+  $('#folderGroup').hidden = false;
+  const name = A.folderName();
+  $('#folderName').textContent = name || 'Downloads/FicGrab (default)';
+  $('#clearFolder').hidden = !name;
+}
+window.onFolderChanged = () => { refreshFolder(); toast('Save folder updated'); };
+if (A){
+  $('#pickFolder').addEventListener('click', () => A.pickFolder());
+  $('#clearFolder').addEventListener('click', () => { A.clearFolder(); refreshFolder(); toast('Using Downloads/FicGrab'); });
+  refreshFolder();
+}
+ 
 // Handle ?url= (e.g. from a share target / bookmarklet) and register SW for installability
 const qs = new URLSearchParams(location.search);
 const shared = qs.get('url') || qs.get('text');
 if (shared) { const m = shared.match(/https?:\/\/\S+/); if (m) $('#url').value = m[0]; }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
 loadLibrary();
+loadSettings();
 </script>
 </body>
 </html>
+ 
