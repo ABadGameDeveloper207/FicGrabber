@@ -1,0 +1,76 @@
+plugins {
+    id 'com.android.application'
+    id 'com.chaquo.python'
+}
+
+android {
+    namespace 'com.ficgrab.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.ficgrab.app"
+        minSdk 29          // Android 10+: lets us save EPUBs to Downloads without storage permissions
+        targetSdk 35
+        versionCode 1
+        versionName "1.0"
+
+        ndk {
+            abiFilters "arm64-v8a", "x86_64"   // phones + emulators
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+chaquopy {
+    defaultConfig {
+        version "3.12"
+        pip {
+            // Only pure-Python packages are needed. --no-deps skips FanFicFare's optional
+            // native extras (apsw, brotli, Pillow), which have no Android wheels.
+            options "--no-deps"
+            install "fanficfare"
+            install "flask"
+            install "werkzeug"
+            install "jinja2"
+            install "markupsafe"
+            install "itsdangerous"
+            install "click"
+            install "blinker"
+            install "beautifulsoup4"
+            install "soupsieve"
+            install "chardet"
+            install "html5lib"
+            install "html2text"
+            install "six"
+            install "webencodings"
+            install "requests"
+            install "requests-file"
+            install "requests-toolbelt"
+            install "urllib3"
+            install "idna"
+            install "certifi"
+            install "charset-normalizer"
+            install "cloudscraper"
+            install "pyparsing"
+            install "typing-extensions"
+        }
+    }
+}
+
+// The server and UI live one level up (shared with the desktop version);
+// copy them into the places Chaquopy/Android read from at build time.
+tasks.register('syncServer', Copy) {
+    from("$rootDir/../app.py")
+    into("$projectDir/src/main/python")
+}
+tasks.register('syncStatic', Copy) {
+    from("$rootDir/../static")
+    into("$projectDir/src/main/assets/static")
+}
+tasks.matching { it.name == 'preBuild' }.configureEach {
+    dependsOn 'syncServer', 'syncStatic'
+}

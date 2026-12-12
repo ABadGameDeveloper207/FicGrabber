@@ -1,0 +1,15 @@
+library/
+__pycache__/
+*.pyc
+personal.ini
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/*.iml
+# copied in from the shared server/UI at build time
+android/app/src/main/python/app.py
+android/app/src/main/assets/

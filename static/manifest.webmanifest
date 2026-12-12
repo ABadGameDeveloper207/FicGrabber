@@ -1,0 +1,13 @@
+{
+  "name": "FicGrab",
+  "short_name": "FicGrab",
+  "description": "Download fanfiction as EPUB with FanFicFare",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1d1b2e",
+  "theme_color": "#1d1b2e",
+  "icons": [
+    { "src": "/static/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ],
+  "share_target": { "action": "/", "method": "GET", "params": { "url": "url", "text": "text" } }
+}
