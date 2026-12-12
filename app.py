@@ -34,6 +34,7 @@ RUN_LOCK = threading.Lock()
 def _snapshot():
     return {p.name: p.stat().st_mtime for p in LIBRARY.glob("*.epub")}
 
+
 class _LiveLog(io.StringIO):
     """Mirrors FanFicFare's output into the job so the UI can show progress."""
 
@@ -47,18 +48,13 @@ class _LiveLog(io.StringIO):
         if lines:
             self.job["tail"] = lines[-1][:160]
         return n
-        
+
+
 def run_fanficfare(job_id, url, update_mode, adult, personal_ini):
     job = JOBS[job_id]
-    with RUN_LOCK:                      # "queued" now means: waiting behind another download
+    with RUN_LOCK:  # "queued" means: waiting behind another download
         job["status"] = "running"
         job["tail"] = "Loading FanFicFare…"
-        try:
-            from fanficfare import cli as fff_cli   # inside try so import errors show in the UI
-            job["tail"] = "Starting download…"
-            os.chdir(LIBRARY)
-            with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
-                fff_cli.main(argv)
 
         argv = ["-f", "epub", "--non-interactive"]
         if adult:
@@ -76,13 +72,16 @@ def run_fanficfare(job_id, url, update_mode, adult, personal_ini):
         error = None
         old_cwd = os.getcwd()
         try:
-            os.chdir(LIBRARY)           # FanFicFare writes into the current directory
+            # Imported inside the try so a failed import shows up as an error in the UI
+            from fanficfare import cli as fff_cli
+            job["tail"] = "Starting download…"
+            os.chdir(LIBRARY)  # FanFicFare writes into the current directory
             with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
                 fff_cli.main(argv)
         except SystemExit as e:
             if e.code not in (0, None):
                 error = "FanFicFare exited with an error."
-        except Exception as e:  # noqa: BLE001
+        except BaseException as e:  # noqa: BLE001  (never leave a job stuck on "running")
             error = f"{type(e).__name__}: {e}"
         finally:
             os.chdir(old_cwd)
@@ -100,6 +99,7 @@ def run_fanficfare(job_id, url, update_mode, adult, personal_ini):
             lines = [l for l in log.strip().splitlines() if l.strip()]
             error = lines[-1] if lines else "No EPUB was produced."
         job.update(status="error", error=error[:400])
+
 
 @app.post("/api/download")
 def api_download():
@@ -152,6 +152,20 @@ def api_delete(name):
     return jsonify(ok=True)
 
 
+@app.get("/api/debug")
+def api_debug():
+    import traceback
+    names = {t.ident: t.name for t in threading.enumerate()}
+    parts = ["JOBS"]
+    for j in JOBS.values():
+        parts.append(f"{j['id']} {j['status']} {j.get('tail', '')} {j.get('error', '')}")
+    parts.append("")
+    for tid, frame in sys._current_frames().items():
+        parts.append(f"--- thread {names.get(tid, tid)}")
+        parts.append("".join(traceback.format_stack(frame)[-12:]))
+    return "\n".join(parts), 200, {"Content-Type": "text/plain; charset=utf-8"}
+
+
 @app.get("/healthz")
 def healthz():
     return "ok"
@@ -172,27 +186,17 @@ def manifest():
 def sw():
     return send_from_directory(STATIC, "sw.js", mimetype="application/javascript")
 
+
 def _warm_up():
+    """Load FanFicFare's many site adapters in the background so the first download starts fast."""
     try:
-        from fanficfare import cli  # noqa: F401  (just loads the site adapters)
-    except Exception:
+        from fanficfare import cli  # noqa: F401
+    except BaseException:  # noqa: BLE001  (a real failure will be reported by the job itself)
         pass
 
 
-threading.Thread(target=_warm_up, daemon=True).start()
+threading.Thread(target=_warm_up, daemon=True, name="ficgrab-warmup").start()
 
-@app.get("/api/debug")
-def api_debug():
-    import traceback
-    names = {t.ident: t.name for t in threading.enumerate()}
-    parts = ["JOBS"]
-    for j in JOBS.values():
-        parts.append(f"{j['id']} {j['status']} {j.get('tail', '')}")
-    parts.append("")
-    for tid, frame in sys._current_frames().items():
-        parts.append(f"--- thread {names.get(tid, tid)}")
-        parts.append("".join(traceback.format_stack(frame)[-12:]))
-    return "\n".join(parts), 200, {"Content-Type": "text/plain; charset=utf-8"}
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), threaded=True)
