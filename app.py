@@ -53,8 +53,12 @@ def run_fanficfare(job_id, url, update_mode, adult, personal_ini):
     with RUN_LOCK:                      # "queued" now means: waiting behind another download
         job["status"] = "running"
         job["tail"] = "Loading FanFicFare…"
-        from fanficfare import cli as fff_cli
-        job["tail"] = "Starting download…"
+        try:
+            from fanficfare import cli as fff_cli   # inside try so import errors show in the UI
+            job["tail"] = "Starting download…"
+            os.chdir(LIBRARY)
+            with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+                fff_cli.main(argv)
 
         argv = ["-f", "epub", "--non-interactive"]
         if adult:
