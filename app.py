@@ -52,9 +52,9 @@ def run_fanficfare(job_id, url, update_mode, adult, personal_ini):
     job = JOBS[job_id]
     with RUN_LOCK:                      # "queued" now means: waiting behind another download
         job["status"] = "running"
-
-        # Cached after first import (and usually already loaded by _warm_up()).
+        job["tail"] = "Loading FanFicFare…"
         from fanficfare import cli as fff_cli
+        job["tail"] = "Starting download…"
 
         argv = ["-f", "epub", "--non-interactive"]
         if adult:
@@ -177,6 +177,18 @@ def _warm_up():
 
 threading.Thread(target=_warm_up, daemon=True).start()
 
+@app.get("/api/debug")
+def api_debug():
+    import traceback
+    names = {t.ident: t.name for t in threading.enumerate()}
+    parts = ["JOBS"]
+    for j in JOBS.values():
+        parts.append(f"{j['id']} {j['status']} {j.get('tail', '')}")
+    parts.append("")
+    for tid, frame in sys._current_frames().items():
+        parts.append(f"--- thread {names.get(tid, tid)}")
+        parts.append("".join(traceback.format_stack(frame)[-12:]))
+    return "\n".join(parts), 200, {"Content-Type": "text/plain; charset=utf-8"}
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), threaded=True)
