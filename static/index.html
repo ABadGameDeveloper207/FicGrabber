@@ -412,23 +412,47 @@ function renderCover(){
   $('#clearCover').hidden = !cover.token;
   $('#pickCover').textContent = cover.token ? 'Change' : 'Choose';
 }
-async function prepareImage(file){
-  // Keep ordinary JPEG/PNG files as they are; shrink huge or unusual ones (WebP, HEIC…) to a JPEG.
-  if (/^image\/(jpeg|png)$/.test(file.type) && file.size <= 3*1024*1024) return file;
+const MB = 1024*1024;
+async function sniffImage(file){
+  const b = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  if (b[0]===0xFF && b[1]===0xD8 && b[2]===0xFF) return 'image/jpeg';
+  if (b[0]===0x89 && b[1]===0x50 && b[2]===0x4E && b[3]===0x47) return 'image/png';
+  if (b[0]===0x47 && b[1]===0x49 && b[2]===0x46 && b[3]===0x38) return 'image/gif';
+  return null;
+}
+async function shrinkImage(file){
+  // Re-draw at most 1800 px on the long side and save as JPEG.
   let bmp;
-  if (window.createImageBitmap) bmp = await createImageBitmap(file);
-  else bmp = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = URL.createObjectURL(file); });
+  try { bmp = await createImageBitmap(file); }
+  catch(e){
+    bmp = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('the browser could not read it')); i.src = URL.createObjectURL(file); });
+  }
   const w = bmp.width, h = bmp.height, k = Math.min(1, 1800/Math.max(w,h));
-  const c = document.createElement('canvas'); c.width = Math.round(w*k); c.height = Math.round(h*k);
+  const c = document.createElement('canvas'); c.width = Math.max(1,Math.round(w*k)); c.height = Math.max(1,Math.round(h*k));
   const x = c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(bmp,0,0,c.width,c.height);
-  return await new Promise(res => c.toBlob(res, 'image/jpeg', 0.92));
+  if (bmp.close) bmp.close();
+  const out = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.92));
+  if (!out) throw new Error('could not re-encode it');
+  return out;
+}
+async function prepareImage(file){
+  // The picture's own bytes decide its type (phones often report an empty or odd type).
+  const kind = await sniffImage(file);
+  // Small JPEG/PNG/GIF files go up untouched. Bigger photos are shrunk to a sensible cover size,
+  // and if that fails the original is still sent as long as the server will take it.
+  if (kind && file.size <= 2.5*MB) return {blob:file, kind};
+  try { return {blob: await shrinkImage(file), kind:'image/jpeg'}; }
+  catch(e){
+    if (kind && file.size <= 11*MB) return {blob:file, kind};
+    throw new Error("Couldn't read that image (" + (file.type||'unknown type') + ', ' + (file.size/MB).toFixed(1) + ' MB): ' + (e.message||e));
+  }
 }
 async function uploadImage(file, path, extra){
-  const blob = await prepareImage(file);
-  const fd = new FormData(); fd.append('file', blob, 'cover.' + (blob.type==='image/png' ? 'png' : 'jpg'));
+  const {blob, kind} = await prepareImage(file);
+  const fd = new FormData(); fd.append('file', blob, 'cover.' + (kind==='image/png' ? 'png' : kind==='image/gif' ? 'gif' : 'jpg'));
   if (extra) for (const k in extra) fd.append(k, extra[k]);
   const r = await fetch(path, {method:'POST', body:fd}); let j={}; try{ j=await r.json(); }catch(e){}
-  if (!r.ok) throw new Error(j.error || 'Upload failed');
+  if (!r.ok) throw new Error(j.error || (r.status===413 ? 'That image is too large.' : 'Upload failed ('+r.status+')'));
   return {json:j, blob};
 }
 $('#pickCover').addEventListener('click', () => $('#coverFile').click());

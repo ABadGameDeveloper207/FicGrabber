@@ -193,12 +193,36 @@ import threading
 threading.Timer(0.3, job.cancel_event.set).start()
 t0 = time.time()
 try:
-    fic_core._TimeShim().sleep(10)
+    fic_core._TimeShim(False).sleep(10)
     woke = False
 except fic_core.JobCancelled:
     woke = True
 check(woke and time.time() - t0 < 2, "a 10-second request delay is cancelled within a moment", time.time() - t0)
 fic_core._tls.job = None
+# FanFicFare's pause after a request is now paid only if another request follows
+job = fic_core.Job("story", "x")
+fic_core._tls.job = job
+fic_core._NEXT_REQUEST_AT = 0.0
+t0 = time.time()
+fic_core._TimeShim(True).sleep(1.2)
+check(time.time() - t0 < 0.1, "the pause after the last request is not waited for", time.time() - t0)
+t0 = time.time()
+fic_core._wait_for_turn(job)
+check(0.9 < time.time() - t0 < 2.0 and job.slept > 0.9, "...but the next request still waits it out", time.time() - t0)
+t0 = time.time()
+fic_core._wait_for_turn(job)
+check(time.time() - t0 < 0.1, "and only once", time.time() - t0)
+fic_core._TimeShim(True).sleep(30)
+threading.Timer(0.3, job.cancel_event.set).start()
+t0 = time.time()
+try:
+    fic_core._wait_for_turn(job)
+    woke = False
+except fic_core.JobCancelled:
+    woke = True
+check(woke and time.time() - t0 < 2, "an owed pause can be cancelled", time.time() - t0)
+fic_core._tls.job = None
+fic_core._NEXT_REQUEST_AT = 0.0
 
 print("Settings")
 s = client.post("/api/settings", json={"request_delay": "balanced", "cover_in_chapter1": False}).get_json()["settings"]

@@ -108,17 +108,45 @@ def _force_stop(thread):
         pass
 
 
+# FanFicFare pauses *after* every request, so the last request of a lookup or download ends
+# with a pointless pause just before the result is shown. Instead we note when the next request
+# may go out and wait for that moment only if another request actually follows. The spacing
+# between requests is exactly the same; the trailing pause is simply never paid.
+_NEXT_REQUEST_AT = 0.0
+
+
+def _wait_for_turn(job):
+    """Called before each request: pay any pause still owed from the previous one."""
+    global _NEXT_REQUEST_AT
+    left = _NEXT_REQUEST_AT - time.monotonic()
+    _NEXT_REQUEST_AT = 0.0
+    if left > 0:
+        t0 = time.monotonic()
+        stopped = job.cancel_event.wait(left)
+        job.slept += time.monotonic() - t0
+        if stopped:
+            raise JobCancelled()
+
+
 class _TimeShim:
-    """Stands in for the `time` module inside FanFicFare's request-delay code (and urllib3's
-    retry back-off) so waiting can be cancelled instantly and is counted per job."""
+    """Stands in for the `time` module inside FanFicFare's request-delay code (defer=True)
+    and urllib3's retry back-off (defer=False), so waiting can be cancelled instantly and is
+    counted per job."""
+
+    def __init__(self, defer):
+        self._defer = defer
 
     def __getattr__(self, name):
         return getattr(time, name)
 
     def sleep(self, secs):
+        global _NEXT_REQUEST_AT
         job = getattr(_tls, "job", None)
         if job is None:
             return time.sleep(secs)
+        if self._defer:
+            _NEXT_REQUEST_AT = max(_NEXT_REQUEST_AT, time.monotonic() + max(0.0, secs))
+            return None
         t0 = time.monotonic()
         stopped = job.cancel_event.wait(max(0.0, secs))
         job.slept += time.monotonic() - t0
@@ -127,11 +155,11 @@ class _TimeShim:
 
 
 def _install_shims():
-    for modpath in ("fanficfare.fetchers.decorators", "urllib3.util.retry"):
+    for modpath, defer in (("fanficfare.fetchers.decorators", True), ("urllib3.util.retry", False)):
         try:
             mod = __import__(modpath, fromlist=["time"])
             if hasattr(mod, "time"):
-                mod.time = _TimeShim()
+                mod.time = _TimeShim(defer)
         except Exception:  # noqa: BLE001  (cancel still works, just less instantly)
             pass
 
@@ -241,6 +269,7 @@ def _wire(job, cfg):
         job.requests += 1
         if job.cancel_event.is_set():
             raise JobCancelled()
+        _wait_for_turn(job)
         return False
     cfg.set_quit(quit_fn)
 

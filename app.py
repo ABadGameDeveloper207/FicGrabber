@@ -33,7 +33,7 @@ GENERATED_INI = CONFIG_DIR / "ficgrab_generated.ini"   # built from the friendly
 EXTRA_INI = CONFIG_DIR / "ficgrab_extra.ini"           # the "advanced" box, passed as its own file
 
 app = Flask(__name__, static_folder=str(STATIC), static_url_path="/static")
-app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
+app.config["MAX_CONTENT_LENGTH"] = 32 * 1024 * 1024
 
 URL_RE = re.compile(r"^https?://[^\s]+$", re.I)
 LIB_LOCK = threading.Lock()   # guards edits to existing library files
@@ -358,7 +358,17 @@ def api_library_cover(name):
 def api_debug():
     import traceback
     names = {t.ident: t.name for t in threading.enumerate()}
-    parts = ["JOBS (newest last)"]
+    parts = ["FILES IN THIS BUILD (compare with the zip's checksums)"]
+    for mod in (sys.modules[__name__], fic_core, epub_tools):
+        try:
+            data = Path(mod.__file__).read_bytes()
+            parts.append("%-14s %6d bytes %4d lines  sha256 %s" % (
+                Path(mod.__file__).name, len(data), data.count(b"\n"), hashlib.sha256(data).hexdigest()[:16]))
+        except Exception as e:  # noqa: BLE001
+            parts.append("%s: could not read (%s)" % (getattr(mod, "__name__", "?"), e))
+    parts.append("merge_epubs present: %s" % hasattr(epub_tools, "merge_epubs"))
+    parts.append("")
+    parts.append("JOBS (newest last)")
     for j in sorted(JOBS.values(), key=lambda j: j.created):
         d = j.to_dict()
         parts.append("%s %-7s %-9s %-26s %5.1fs fetches=%d waited=%.1fs %s %s" % (
