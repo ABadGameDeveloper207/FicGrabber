@@ -1,4 +1,4 @@
-+++"""FicGrab - a tiny mobile-first web app that uses FanFicFare to download EPUBs.
+"""FicGrab - a tiny mobile-first web app that uses FanFicFare to download EPUBs.
 
 Run on a computer:  python app.py   (then open http://<your-ip>:5000 on your phone)
 On Android the same code runs inside the APK via Chaquopy (see android/).
