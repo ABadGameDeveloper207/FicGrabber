@@ -447,6 +447,74 @@ def api_netcheck():
     return "\n".join(out), 200, {"Content-Type": "text/plain; charset=utf-8"}
 
 
+@app.get("/api/speedtest")
+def api_speedtest():
+    """Fetch the same AO3 pages with two different HTTP stacks, one at a time with idle gaps,
+    to find out whether the slowness depends on how the request is made."""
+    import socket
+    from flask import Response
+    work = re.search(r"/works/(\d+)", request.args.get("url", "") or "")
+    work = work.group(1) if work else re.sub(r"\D", "", request.args.get("work", ""))[:12]
+    UA = "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36"
+    pages = ["https://archiveofourown.org/works/%s/navigate?view_adult=true" % work,
+             "https://archiveofourown.org/works/%s?view_full_work=true&view_adult=true" % work]
+
+    def python_fetch(url):
+        import requests
+        t0 = time.monotonic()
+        r = requests.get(url, headers={"User-Agent": UA}, stream=True, timeout=(15, 110))
+        first = time.monotonic() - t0
+        size = 0
+        for chunk in r.iter_content(65536):
+            size += len(chunk)
+        return r.status_code, first, time.monotonic() - t0, size, r.headers
+
+    def java_fetch(url):
+        from java import jarray, jbyte
+        from java.net import URL
+        t0 = time.monotonic()
+        conn = URL(url).openConnection()
+        conn.setRequestProperty("User-Agent", UA)
+        conn.setConnectTimeout(15000)
+        conn.setReadTimeout(110000)
+        code = conn.getResponseCode()
+        first = time.monotonic() - t0
+        stream = conn.getInputStream() if code < 400 else conn.getErrorStream()
+        buf = jarray(jbyte)(65536)
+        size = 0
+        while stream is not None:
+            n = stream.read(buf)
+            if n < 0:
+                break
+            size += n
+        hdrs = {"retry-after": conn.getHeaderField("Retry-After"), "server": conn.getHeaderField("Server")}
+        return code, first, time.monotonic() - t0, size, hdrs
+
+    def run():
+        if not work:
+            yield "Paste a story link in the box first, then open this test again.\n"
+            return
+        yield "SPEED TEST for work %s\nEach page is fetched by two methods, one at a time, with a 12 s break between them.\nThis can take several minutes if AO3 is slow. Keep this page open.\n\n" % work
+        steps = []
+        for url in pages:
+            steps += [("Python (what FicGrab uses)", python_fetch, url), ("Android's own HTTP", java_fetch, url)]
+        for i, (label, fn, url) in enumerate(steps):
+            if i:
+                time.sleep(12)
+            yield "%s  %s\n" % (label, url.replace("https://archiveofourown.org", "").split("?")[0] + ("  (whole work)" if "full" in url else ""))
+            try:
+                code, first, total, size, hdrs = fn(url)
+                extra = {k: v for k, v in dict(hdrs).items() if str(k).lower() in ("retry-after", "server") and v}
+                yield "   HTTP %s, first reply after %.1fs, finished after %.1fs, %d KB %s\n\n" % (code, first, total, size // 1024, extra or "")
+            except ImportError:
+                yield "   not available here\n\n"
+            except Exception as e:  # noqa: BLE001
+                yield "   FAILED: %s\n\n" % e
+        yield "Done. If one method is much faster than the other, that is the fix to build.\n"
+
+    return Response(run(), mimetype="text/plain; charset=utf-8", headers={"X-Accel-Buffering": "no", "Cache-Control": "no-store"})
+
+
 @app.get("/healthz")
 def healthz():
     return "ok"

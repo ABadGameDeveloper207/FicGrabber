@@ -260,7 +260,7 @@
   <h2>Library</h2>
   <div id="library"><div class="empty">Loading…</div></div>
 
-  <p style="text-align:center;margin-top:30px"><a href="/api/debug" style="color:var(--muted);font-size:12px">Debug info</a> &nbsp;·&nbsp; <a href="/api/netcheck" style="color:var(--muted);font-size:12px">Network check</a></p>
+  <p style="text-align:center;margin-top:30px"><a href="/api/debug" style="color:var(--muted);font-size:12px">Debug info</a> &nbsp;·&nbsp; <a href="/api/netcheck" style="color:var(--muted);font-size:12px">Network check</a> &nbsp;·&nbsp; <a href="/api/speedtest" id="speedLink" style="color:var(--muted);font-size:12px">Speed test</a></p>
 </div>
 <input type="file" id="coverFile" accept="image/*" hidden>
 <input type="file" id="bookCoverFile" accept="image/*" hidden>
@@ -643,6 +643,12 @@ const qs = new URLSearchParams(location.search);
 const shared = qs.get('url') || qs.get('text');
 if (shared) { const m = shared.match(/https?:\/\/\S+/); if (m){ $('#url').value = m[0]; $('#clearUrl').hidden = false; setTimeout(startLookup, 300); } }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
+$('#speedLink').addEventListener('click', e => {
+  // The speed test needs a story link: use the one in the box.
+  const m = $('#url').value.match(/\/works\/(\d+)/);
+  if (!m){ e.preventDefault(); toast('Paste a story link in the box first'); return; }
+  $('#speedLink').href = '/api/speedtest?work=' + m[1];
+});
 renderCover(); updateGo(); loadLibrary(); loadSettings();
 </script>
 </body>
