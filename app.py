@@ -490,10 +490,19 @@ def api_speedtest():
         hdrs = {"retry-after": conn.getHeaderField("Retry-After"), "server": conn.getHeaderField("Server")}
         return code, first, time.monotonic() - t0, size, hdrs
 
+    if not work:
+        # No story given yet: show a small form here, so nothing else (like the app's automatic
+        # lookup) runs at the same time and skews the timings.
+        return ("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
+                "<body style='font:16px system-ui;margin:20px;background:#1d1b2e;color:#f2f0ff'>"
+                "<h3>Speed test</h3><p>Paste the story link, then tap Start. Nothing else runs while it works.</p>"
+                "<form method=get action=/api/speedtest>"
+                "<input name=url type=url required placeholder='https://archiveofourown.org/works/...' "
+                "style='width:100%;box-sizing:border-box;padding:12px;font:inherit;border-radius:10px;border:0;margin-bottom:12px'>"
+                "<button style='padding:12px 18px;font:inherit;font-weight:600;border:0;border-radius:10px;background:#ff7a59'>Start</button>"
+                "</form></body>"), 200, {"Content-Type": "text/html; charset=utf-8"}
+
     def run():
-        if not work:
-            yield "Paste a story link in the box first, then open this test again.\n"
-            return
         yield "SPEED TEST for work %s\nEach page is fetched by two methods, one at a time, with a 12 s break between them.\nThis can take several minutes if AO3 is slow. Keep this page open.\n\n" % work
         steps = []
         for url in pages:
