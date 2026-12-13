@@ -235,6 +235,73 @@ cfg = fic_core.make_config("https://archiveofourown.org/works/1", [str(ficapp.GE
 check(cfg.getConfig("slow_down_sleep_time") == "4", "'default' keeps FanFicFare's own 4s", cfg.getConfig("slow_down_sleep_time"))
 client.post("/api/settings/reset")
 
+print("AO3 whole-work lookup (offline, fake AO3 pages)")
+sys.path.insert(0, str(Path(__file__).parent))
+import ao3_fixture as fx
+from fanficfare import adapters as _ad, writers as _wr
+from fanficfare.adapters.base_adapter import BaseSiteAdapter as _BSA
+_real_get = _BSA.get_request
+SEEN = []
+MODE = {"full": "ok", "single": False}
+
+
+def _fake(self, url, *a, **k):
+    SEEN.append(url.replace("https://archiveofourown.org", ""))
+    if url.endswith("/navigate"):
+        return fx.NAVPAGE.replace('<li><a href="/works/123/chapters/12">2. Two</a> <span class="datetime">(2020-01-02)</span></li>', "") if MODE["single"] else fx.NAVPAGE
+    if "view_full_work=true" in url:
+        if MODE["full"] == "boom":
+            MODE["full"] = "ok"      # fails once, then the site recovers
+            raise OSError("simulated network failure")
+        if MODE["full"] == "adult":
+            MODE["full"] = "ok"      # the age-check page is only served to the first (cookie-less) request
+            return fx.page(True, adult=True)
+        return fx.page(True)
+    return fx.page(False)
+
+
+def ao3_run(full="ok", single=False, speedup=True):
+    MODE.update(full=full, single=single)
+    SEEN.clear()
+    job = fic_core.Job("lookup", "x")
+    fic_core._tls.job = job
+    cfg = fic_core.make_config("https://archiveofourown.org/works/123", [], False)
+    ad = _ad.getAdapter(cfg, "https://archiveofourown.org/works/123")
+    if speedup:
+        fic_core._use_full_work_for_info(ad, cfg)
+    ad.getStoryMetadataOnly()
+    lookup_reqs = list(SEEN)
+    SEEN.clear()
+    ad.getStory()
+    out = Path(tempfile.mkdtemp()) / "t.epub"
+    _wr.getWriter("epub", cfg, ad).writeStory(outfilename=str(out), forceOverwrite=True)
+    import zipfile as _z
+    with _z.ZipFile(out) as z:
+        text = "".join(z.read(n).decode() for n in z.namelist() if re.search(r"file\d+\.xhtml$", n))
+    fic_core._tls.job = None
+    return lookup_reqs, list(SEEN), fic_core.describe_story(ad), text
+
+
+_BSA.get_request = _fake
+try:
+    lk, dl, info, text = ao3_run()
+    check(lk == ["/works/123/navigate", "/works/123?view_full_work=true"], "multi-chapter work: story info comes from the whole-work page", lk)
+    check(dl == [], "...and the download needs no further request", dl)
+    check(info["title"] == "My Test Story" and info["author"] == "Bob" and info["chapters"] == "2", "story info is complete", info)
+    check("Text of chapter 1" in text and "Text of chapter 2" in text, "both chapters are in the EPUB")
+    lk0, dl0, info0, text0 = ao3_run(speedup=False)
+    check(lk0 == ["/works/123/navigate", "/works/123"] and dl0 == ["/works/123?view_full_work=true"], "plain FanFicFare makes the extra chapter-1 request", (lk0, dl0))
+    check(info == info0 and text == text0, "same info and same chapter text as plain FanFicFare")
+    lk, dl, info, text = ao3_run(full="adult")
+    check("/works/123" in lk and "Text of chapter 2" in text, "an age-check page is not used; normal requests take over", (lk, dl))
+    lk, dl, info, text = ao3_run(full="boom")
+    check(info["title"] == "My Test Story" and "/works/123" in lk, "a failed whole-work request falls back to the normal ones", lk)
+    lk, dl, info, text = ao3_run(single=True)
+    check("/works/123?view_full_work=true" not in lk and "Text of chapter 1" in text, "single-chapter work: no whole-work request", lk)
+finally:
+    _BSA.get_request = _real_get
+    fic_core._tls.job = None
+
 print()
 print("ALL CHECKS PASSED" if not failures else "%d CHECK(S) FAILED: %s" % (len(failures), failures))
 sys.exit(1 if failures else 0)

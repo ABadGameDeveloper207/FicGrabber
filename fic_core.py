@@ -410,12 +410,64 @@ def describe_story(adapter):
     }
 
 
+def _use_full_work_for_info(adapter, cfg):
+    """AO3: read the story info from the whole-work page instead of the chapter-1 page.
+
+    FanFicFare normally fetches /works/ID (chapter 1) just for the title, tags and stats, and
+    later /works/ID?view_full_work=true for the text. On big works the chapter-1 page can take
+    ~50 s to arrive while the whole-work page comes back in a few seconds, so we fetch the
+    whole-work page first and hand it to FanFicFare in place of the chapter-1 page. FanFicFare
+    has built-in support for exactly this (readers who set AO3 to "show the whole work by
+    default" get it), and the download then needs no further request for the text.
+    Anything unexpected falls back to the normal requests."""
+    if not hasattr(adapter, "populate_whole_work"):
+        return
+    try:
+        if not adapter.getConfig("use_view_full_work", True) or adapter.getConfig("always_reload_first_chapter"):
+            return
+    except Exception:  # noqa: BLE001
+        return
+    orig = adapter.get_request
+    state = {"nav": None, "tried": False}
+
+    def looks_like_work(page):
+        return isinstance(page, str) and "bychapter" in page and re.search(r'id="chapter-\d+"', page) is not None
+
+    def get_request(url, *a, **k):
+        addurl = getattr(adapter, "addurl", "")
+        base = adapter.url
+        if url == base + addurl and state["nav"] is not None and not state["tried"]:
+            state["tried"] = True
+            ids = set(re.findall(r'href="/works/%s/chapters/(\d+)"' % re.escape(adapter.story.getMetadata("storyId") or ""),
+                                 state["nav"]))
+            if len(ids) > 1:
+                full_url = base + "?view_full_work=true" + addurl.replace("?", "&")
+                try:
+                    page = orig(full_url)
+                    if looks_like_work(page):
+                        return page
+                    # An age-check or error page: make sure FanFicFare never reuses it from its cache.
+                    try:
+                        cfg.get_basic_cache().basic_cache.pop(full_url, None)
+                    except Exception:  # noqa: BLE001
+                        pass
+                except Exception:  # noqa: BLE001  (JobCancelled is a BaseException and passes through)
+                    pass
+        data = orig(url, *a, **k)
+        if url == base + "/navigate" + addurl:
+            state["nav"] = data
+        return data
+
+    adapter.get_request = get_request
+
+
 def _lookup_story(job, url, cfg_files, adult, sig):
     from fanficfare import adapters
     cfg = make_config(url, cfg_files, adult)
     _wire(job, cfg)
     job.phase = "Reading story info"
     adapter = adapters.getAdapter(cfg, url)
+    _use_full_work_for_info(adapter, cfg)
     adapter.getStoryMetadataOnly()
     _cache_put((url, bool(adult), (), sig), adapter, cfg)
     return describe_story(adapter)
@@ -487,6 +539,7 @@ def _fetch_story_epub(job, url, out_path, cfg_files, adult, sig, overrides=(), s
         job.phase = "Reading story info"
         job.progress = None
         adapter = adapters.getAdapter(cfg, url)
+        _use_full_work_for_info(adapter, cfg)
     adapter.getStoryMetadataOnly()
     story = adapter.story
     job.title = (story.getMetadata("title") or "").strip() or job.title
