@@ -59,6 +59,8 @@ class Job:
         self.finished = None
         self.requests = 0
         self.slept = 0.0
+        self.parse_secs = 0.0       # time spent turning pages into soup
+        self.reqlog = []            # [(what, seconds waiting on the site, KB, from cache)]
         self.cancel_event = threading.Event()
         self.thread = None
 
@@ -94,6 +96,8 @@ class Job:
             "note": self.note, "result": self.result, "needs_adult": self.needs_adult,
             "elapsed": round(end - self.started, 1) if self.started else 0,
             "requests": self.requests, "slept": round(self.slept, 1),
+            "parse": round(self.parse_secs, 1),
+            "reqlog": [list(r) for r in self.reqlog],
         }
 
 
@@ -167,12 +171,32 @@ def _install_shims():
 _shims_installed = False
 
 
+def _time_parsing():
+    """Add up the time FanFicFare spends parsing pages, so the Debug page can show it."""
+    try:
+        from fanficfare.adapters.base_adapter import BaseSiteAdapter
+        orig = BaseSiteAdapter.make_soup
+
+        def make_soup(self, data):
+            t0 = time.monotonic()
+            try:
+                return orig(self, data)
+            finally:
+                job = getattr(_tls, "job", None)
+                if job is not None:
+                    job.parse_secs += time.monotonic() - t0
+        BaseSiteAdapter.make_soup = make_soup
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def prepare():
     """Import FanFicFare (slow, so done in the background at start-up) and install the shims."""
     global _shims_installed
     from fanficfare import adapters, cli, writers  # noqa: F401
     if not _shims_installed:
         _install_shims()
+        _time_parsing()
         _shims_installed = True
 
 
@@ -261,9 +285,40 @@ def make_config(url, cfg_files, adult=False, overrides=()):
     return cli.get_configuration(url, None, None, options)
 
 
+def _time_fetcher(fetcher):
+    """Record how long each real request spent waiting on the site (excluding our own pauses)."""
+    if getattr(fetcher, "_ficgrab_timed", False):
+        return
+    inner = fetcher.do_request
+
+    def timed(method, url, *a, **k):
+        job = getattr(_tls, "job", None)
+        t0, s0 = time.monotonic(), (job.slept if job else 0.0)
+        size, cached = 0, False
+        try:
+            resp = inner(method, url, *a, **k)
+            try:
+                size = len(resp.content) // 1024
+                cached = bool(resp.fromcache)
+            except Exception:  # noqa: BLE001
+                pass
+            return resp
+        finally:
+            if job is not None:
+                sp = urlsplit(url)
+                what = sp.path + (("?" + sp.query[:24]) if sp.query else "")
+                dt = time.monotonic() - t0 - (job.slept - s0)
+                job.reqlog.append((what[-48:], round(max(dt, 0.0), 1), size, cached))
+    fetcher.do_request = timed
+    fetcher._ficgrab_timed = True
+
+
 def _wire(job, cfg):
     """FanFicFare calls this before every request: count it, and stop if cancelled."""
-    cfg.get_fetcher()
+    try:
+        _time_fetcher(cfg.get_fetcher())
+    except Exception:  # noqa: BLE001  (timing is a nicety)
+        cfg.get_fetcher()
 
     def quit_fn():
         job.requests += 1

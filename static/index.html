@@ -251,7 +251,7 @@
   <h2>Library</h2>
   <div id="library"><div class="empty">Loading…</div></div>
 
-  <p style="text-align:center;margin-top:30px"><a href="/api/debug" style="color:var(--muted);font-size:12px">Debug info</a></p>
+  <p style="text-align:center;margin-top:30px"><a href="/api/debug" style="color:var(--muted);font-size:12px">Debug info</a> &nbsp;·&nbsp; <a href="/api/netcheck" style="color:var(--muted);font-size:12px">Network check</a></p>
 </div>
 <input type="file" id="coverFile" accept="image/*" hidden>
 <input type="file" id="bookCoverFile" accept="image/*" hidden>
@@ -477,7 +477,7 @@ function jobHTML(j){
   if (j.status==='done'){
     icon = '<div class="dot ok">✓</div>';
     sub = j.note ? esc(j.note) : 'Saved ' + esc(j.filename||'');
-    extra = `<div class="stat">${fmtDur(j.elapsed)} · ${j.requests} fetches · ${fmtDur(j.slept)} of that was pauses between requests</div>`;
+    extra = `<div class="stat">${fmtDur(j.elapsed)} · ${j.requests} fetches · ${fmtDur(j.slept)} pauses · ${fmtDur(j.parse||0)} parsing</div>`;
   } else if (j.status==='error'){
     icon = '<div class="dot err">!</div>';
     sub = `<span class="err">${esc(j.error||'Failed')}</span>` + (j.needs_adult ? ' Tick “I\'m 18+” and try again.' : '');

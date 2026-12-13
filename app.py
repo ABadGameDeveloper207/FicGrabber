@@ -361,7 +361,10 @@ def api_debug():
     parts = ["FILES IN THIS BUILD (compare with the zip's checksums)"]
     for mod in (sys.modules[__name__], fic_core, epub_tools):
         try:
-            data = Path(mod.__file__).read_bytes()
+            try:
+                data = Path(mod.__file__).read_bytes()
+            except OSError:      # Android keeps app sources inside the APK, not as plain files
+                data = mod.__loader__.get_data(mod.__file__)
             parts.append("%-14s %6d bytes %4d lines  sha256 %s" % (
                 Path(mod.__file__).name, len(data), data.count(b"\n"), hashlib.sha256(data).hexdigest()[:16]))
         except Exception as e:  # noqa: BLE001
@@ -374,11 +377,60 @@ def api_debug():
         parts.append("%s %-7s %-9s %-26s %5.1fs fetches=%d waited=%.1fs %s %s" % (
             d["id"], d["kind"], d["status"], d["phase"][:26], d["elapsed"], d["requests"], d["slept"],
             d["error"] or "", d["detail"] or ""))
+        if d["requests"] or d["reqlog"]:
+            parts.append("      parsing pages: %.1fs" % d["parse"])
+            for what, secs, kb, cached in d["reqlog"]:
+                parts.append("      %6.1fs  %5d KB  %s%s" % (secs, kb, what, "  (cached)" if cached else ""))
     parts.append("")
     for tid, frame in sys._current_frames().items():
         parts.append("--- thread %s" % names.get(tid, tid))
         parts.append("".join(traceback.format_stack(frame)[-12:]))
     return "\n".join(parts), 200, {"Content-Type": "text/plain; charset=utf-8"}
+
+
+@app.get("/api/netcheck")
+def api_netcheck():
+    """How fast is the phone's connection to AO3, separately from how slow AO3's pages are?"""
+    import socket
+    import ssl
+    host = "archiveofourown.org"
+    out = ["NETWORK CHECK for %s (each step has an 8 s limit)" % host]
+    try:
+        t0 = time.monotonic()
+        infos = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+        out.append("DNS lookup: %.2fs" % (time.monotonic() - t0))
+    except OSError as e:
+        return "\n".join(out + ["DNS lookup failed: %s" % e]), 200, {"Content-Type": "text/plain; charset=utf-8"}
+    seen = []
+    for fam, _, _, _, addr in infos:
+        if addr[0] in seen:
+            continue
+        seen.append(addr[0])
+        kind = "IPv6" if fam == socket.AF_INET6 else "IPv4"
+        t0 = time.monotonic()
+        try:
+            with socket.create_connection((addr[0], 443), timeout=8):
+                out.append("%s %s: connected in %.2fs" % (kind, addr[0], time.monotonic() - t0))
+        except OSError as e:
+            out.append("%s %s: FAILED after %.2fs (%s)" % (kind, addr[0], time.monotonic() - t0, e))
+    try:
+        t0 = time.monotonic()
+        ctx = ssl.create_default_context()
+        with socket.create_connection((host, 443), timeout=8) as raw:
+            t1 = time.monotonic()
+            with ctx.wrap_socket(raw, server_hostname=host) as tls:
+                out.append("Normal connection: TCP %.2fs, then TLS %.2fs" % (t1 - t0, time.monotonic() - t1))
+                tls.settimeout(8)
+                t2 = time.monotonic()
+                tls.sendall(("GET /robots.txt HTTP/1.1\r\nHost: %s\r\nUser-Agent: Mozilla/5.0\r\nConnection: close\r\n\r\n" % host).encode())
+                first = tls.recv(200)
+                out.append("Tiny page (robots.txt): first bytes after %.2fs: %s" % (
+                    time.monotonic() - t2, first.split(b"\r\n")[0].decode("latin-1")))
+    except OSError as e:
+        out.append("Connection test failed: %s" % e)
+    out.append("")
+    out.append("A fast result here but slow downloads means AO3 itself is slow to build the pages.")
+    return "\n".join(out), 200, {"Content-Type": "text/plain; charset=utf-8"}
 
 
 @app.get("/healthz")
