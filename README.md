@@ -34,10 +34,32 @@ The first build downloads Python and the pip packages (Chaquopy), so it takes a 
 
 ## Using the app
 
-- Paste a story URL and tap **Download EPUB**. Modes: normal, update existing, force rebuild.
-- Tap the download arrow to save into `Downloads/FicGrab` and pick a reader app to open it.
+- **Paste a link.** FicGrab looks it up straight away and shows the title, author, length and
+  summary before anything is downloaded. AO3 chapter links (`/works/123/chapters/456`) are
+  trimmed to the whole story automatically.
+- **Download EPUB.** A progress bar shows the chapter being fetched. **Cancel** stops it
+  immediately, and nothing half-finished is left behind.
+- **Series.** Paste an AO3 series link (or tap "view the whole series" on a work that belongs to
+  one). Tick the works you want, or use All / None / a range, and they are merged into one EPUB
+  with a series page and a two-level table of contents. "Also keep each work as its own EPUB"
+  saves the separate files too.
+- **Custom cover.** Pick a picture under the link box before downloading, or tap the picture
+  button on any book in the library. By default it is the book's cover *and* appears at the top
+  of chapter 1; untick that in Settings to get a separate cover page instead.
+- **Update existing** fetches only new chapters of a story you already have.
+- Tap the download arrow to save into `Downloads/FicGrab` (or the folder chosen in Settings)
+  and pick a reader app to open it.
 - In your browser, **Share** a story link to **FicGrab** and it pre-fills the address.
 - Requires Android 10+ (minSdk 29). Built for arm64 phones and x86_64 emulators.
+
+### Speed
+
+Most of a download's time is FanFicFare's polite pause after every request to the site. For AO3
+the default is about 4 s per request, and a story needs a few requests. FicGrab defaults to about
+1.5 s (Settings > Speed); if AO3 starts answering "retry later", switch to Balanced or
+FanFicFare's default. The lookup you see in the preview is reused by the download, so the story
+page isn't fetched twice. Parsing is unchanged, so the EPUBs are identical to what FanFicFare
+normally makes.
 
 ## Run as a web app instead
 
@@ -57,11 +79,15 @@ trusted network.
 
 ## How it fits together
 
-- `app.py`: Flask server; calls `fanficfare.cli.main` in-process (Android can't spawn Python
-  subprocesses), one download at a time
+- `app.py`: Flask routes (preview, download, cancel, library, covers, settings)
+- `fic_core.py`: FanFicFare work in-process (Android can't spawn Python subprocesses): URL
+  cleanup, previews, single and series downloads, cancellation, one download at a time
+- `epub_tools.py`: standard-library EPUB editing: custom covers and merging works into one book
 - `static/`: the UI
-- `android/`: Gradle project. At build time `app.py` and `static/` are copied in, `MainActivity`
-  starts the server on `127.0.0.1:5057` and shows it in a WebView.
+- `android/`: Gradle project. At build time the three `.py` files and `static/` are copied in,
+  and `MainActivity` starts the server on `127.0.0.1:5057` and shows it in a WebView (it also
+  provides the folder and picture pickers).
+- `tests/run_checks.py`: offline end-to-end checks using FanFicFare's built-in test site
 
 ## Notes
 
@@ -69,3 +95,11 @@ trusted network.
   included in the APK because they have no Android wheels. Normal downloads don't need them;
   image embedding (`include_images`) won't work.
 - The APK is debug-signed, which is fine for sideloading. Use your own keystore to publish.
+- Merged series EPUBs are EPUB 2 whatever the EPUB-version setting says.
+- Cover images: JPEG, PNG or GIF (other formats are converted to JPEG by the page first).
+
+## Credits and licence
+
+FicGrab is a front end for [FanFicFare](https://github.com/JimmXinu/FanFicFare) by Jim Miller and
+contributors (Apache-2.0). It bundles html2text (GPL-3.0), so FicGrab is released under
+GPL-3.0 if you share the APK. See `THIRD_PARTY_NOTICES.md`.
