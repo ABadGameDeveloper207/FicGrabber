@@ -6,16 +6,6 @@ to download fanfiction as EPUBs. It runs two ways:
 - **Android APK**: FanFicFare runs on the phone itself (Python embedded via Chaquopy)
 - **Web app**: run `app.py` on a computer and open it from your phone
 
-## Credits
-
-FicGrab is a mobile front end for [FanFicFare](https://github.com/JimmXinu/FanFicFare)
-by Jim Miller and contributors (Apache License 2.0), which does all of the actual
-story downloading and EPUB building. This project is not affiliated with or endorsed
-by FanFicFare or any of the story sites it supports.
-
-The Android app embeds Python using [Chaquopy](https://chaquo.com/chaquopy/) and uses
-Flask and other open-source libraries. See `THIRD_PARTY_NOTICES.md`.
-
 ## Build the APK
 
 The `android/` folder is a complete Gradle project. You need network access to Google/Maven

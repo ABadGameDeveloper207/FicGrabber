@@ -64,14 +64,17 @@ chaquopy {
 // The server and UI live one level up (shared with the desktop version);
 // copy them into the places Chaquopy/Android read from at build time.
 tasks.register('syncServer', Copy) {
-    from("$rootDir/../app.py")
+    from("$rootDir/..") {
+        include "app.py", "fic_core.py", "epub_tools.py"
+    }
     into("$projectDir/src/main/python")
 }
 tasks.register('syncStatic', Copy) {
     from("$rootDir/../static")
     into("$projectDir/src/main/assets/static")
 }
-// Run both copies before any other task, so nothing reads those folders too early.
+// Make every other task wait for the copies (Gradle otherwise complains about implicit
+// dependencies, e.g. mergeDebugPythonSources reading syncServer's output).
 tasks.configureEach { t ->
     if (!(t.name in ['syncServer', 'syncStatic', 'clean'])) {
         t.dependsOn 'syncServer', 'syncStatic'
