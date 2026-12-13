@@ -182,6 +182,15 @@
       <div class="hint">Each story takes a few requests, and the pause comes after every one. If AO3 starts answering "retry later", switch to Balanced or the default. Other sites keep their own pauses.</div>
     </div>
 
+    <div class="field">
+      <label for="s_ua">Identify requests as</label>
+      <select id="s_ua">
+        <option value="fanficfare">FanFicFare (default)</option>
+        <option value="android">Android browser-style (names FicGrab)</option>
+      </select>
+      <div class="hint">Some sites answer an unknown tool name more slowly. If AO3 pages take a long time to arrive, try the second option and compare.</div>
+    </div>
+
     <div class="grp">File</div>
     <div class="field">
       <label for="s_filename">File name template</label>
@@ -582,6 +591,7 @@ function fillSettings(s){
   $('#s_margin').value = s.margin_pct;
   $('#s_line').value = s.line_height;
   $('#s_delay').value = s.request_delay;
+  $('#s_ua').value = s.user_agent;
   $('#s_coverch1').checked = !!s.cover_in_chapter1;
   $('#s_extra').value = s.extra_ini;
 }
@@ -598,6 +608,7 @@ function readSettings(){
     margin_pct: $('#s_margin').value,
     line_height: $('#s_line').value,
     request_delay: $('#s_delay').value,
+    user_agent: $('#s_ua').value,
     cover_in_chapter1: $('#s_coverch1').checked,
     extra_ini: $('#s_extra').value,
   };

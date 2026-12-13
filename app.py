@@ -52,6 +52,7 @@ DEFAULT_SETTINGS = {
     "font_size_pct": 100,           # body text size, percent
     "line_height": "",              # "" (reader default) or e.g. "1.4"
     "font_family": "",              # "", "serif" or "sans-serif"
+    "user_agent": "fanficfare",     # how requests identify themselves: "fanficfare" or "android"
     "request_delay": "fast",        # AO3 pause between requests: "fast", "balanced" or "default"
     "cover_in_chapter1": True,      # custom covers: top of chapter 1 (True) or a separate cover page
     "extra_ini": "",                # advanced: raw FanFicFare settings
@@ -59,6 +60,11 @@ DEFAULT_SETTINGS = {
 
 # AO3: FanFicFare's built-in pause is a random 0.5x-1.5x of 4 seconds after every request.
 DELAYS = {"fast": "1.5", "balanced": "2.5"}
+
+# FanFicFare identifies itself as "FFF/4.X". "android" sends a browser-style identity that still
+# names the app, which some sites answer faster than an unknown tool name.
+USER_AGENTS = {"android": "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) "
+                          "Chrome/126.0 Mobile Safari/537.36 FicGrab/1.0 (FanFicFare)"}
 
 # FanFicFare's stock EPUB stylesheet, minus the <body> rule (which we build from the settings).
 # Each line starts with a space (ini continuation) and % is doubled (ini escaping).
@@ -116,6 +122,8 @@ def clean_settings(data):
     s["font_family"] = ff if ff in ("", "serif", "sans-serif") else ""
     rd = str(d.get("request_delay", s["request_delay"]))
     s["request_delay"] = rd if rd in ("fast", "balanced", "default") else DEFAULT_SETTINGS["request_delay"]
+    ua = str(d.get("user_agent", s["user_agent"]))
+    s["user_agent"] = ua if ua in ("fanficfare", "android") else DEFAULT_SETTINGS["user_agent"]
     s["cover_in_chapter1"] = bool(d.get("cover_in_chapter1", s["cover_in_chapter1"]))
     s["extra_ini"] = str(d.get("extra_ini", ""))[:20000]
     return s
@@ -145,6 +153,7 @@ def build_generated_ini(s):
         "output_filename: " + s["filename_template"].replace("%", "%%"),
         f"include_titlepage: {str(s['include_titlepage']).lower()}",
         f"add_chapter_numbers: {s['add_chapter_numbers']}",
+    ] + (["user_agent: " + USER_AGENTS[s["user_agent"]]] if s["user_agent"] in USER_AGENTS else []) + [
         "",
         "[epub]",
         f"epub_version: {s['epub_version']}",
@@ -152,8 +161,13 @@ def build_generated_ini(s):
         "background_color: ffffff",
         "output_css:",
     ] + body + _CSS_REST + [""]
+    ao3 = []
     if s["request_delay"] in DELAYS:
-        lines += ["[archiveofourown.org]", "slow_down_sleep_time: " + DELAYS[s["request_delay"]], ""]
+        ao3.append("slow_down_sleep_time: " + DELAYS[s["request_delay"]])
+    if s["user_agent"] in USER_AGENTS:
+        ao3.append("user_agent: " + USER_AGENTS[s["user_agent"]])
+    if ao3:
+        lines += ["[archiveofourown.org]"] + ao3 + [""]
     return "\n".join(lines)
 
 
