@@ -118,6 +118,23 @@ def _force_stop(thread):
 # between requests is exactly the same; the trailing pause is simply never paid.
 _NEXT_REQUEST_AT = 0.0
 
+# When a site answers "too many requests" (HTTP 429) we remember it for a while: the app shows a
+# warning, and every pause between requests becomes at least COOLDOWN_PAUSE seconds until the
+# cooldown ends, so the next try is gentler without the user changing any setting.
+RATE_COOLDOWN = 15 * 60
+COOLDOWN_PAUSE = 4.0
+_RATE_LIMITED_UNTIL = 0.0
+
+
+def note_rate_limited():
+    global _RATE_LIMITED_UNTIL
+    _RATE_LIMITED_UNTIL = time.time() + RATE_COOLDOWN
+
+
+def rate_limit_left():
+    """Seconds of cooldown left (0 when everything is normal)."""
+    return max(0, int(_RATE_LIMITED_UNTIL - time.time()))
+
 
 def _wait_for_turn(job):
     """Called before each request: pay any pause still owed from the previous one."""
@@ -149,6 +166,8 @@ class _TimeShim:
         if job is None:
             return time.sleep(secs)
         if self._defer:
+            if rate_limit_left():
+                secs = max(secs, COOLDOWN_PAUSE)
             _NEXT_REQUEST_AT = max(_NEXT_REQUEST_AT, time.monotonic() + max(0.0, secs))
             return None
         t0 = time.monotonic()
@@ -380,12 +399,18 @@ def friendly_error(e):
         if isinstance(e, X.HTTPErrorFFF):
             code = getattr(e, "status_code", None)
             if code == 429:
-                return "The site asked us to slow down (HTTP 429). Wait a minute and try again.", False
+                note_rate_limited()
+                return ("The site asked us to slow down (HTTP 429, too many requests). "
+                        "Wait 15 to 30 minutes, or switch between Wi-Fi and mobile data."), False
             return "The site returned an error (HTTP %s)." % code, False
         if isinstance(e, X.FailedToDownload):
             return str(e)[:300], False
     name = type(e).__name__
     msg = str(e)
+    if "429" in msg or "too many" in msg.lower() or "RetryError" in name:
+        note_rate_limited()
+        return ("AO3 is asking for a break: it answered \u201ctoo many requests\u201d (HTTP 429). "
+                "Wait 15 to 30 minutes before the next try, or switch between Wi-Fi and mobile data."), False
     if "ProxyError" in name or "ConnectionError" in name or "Timeout" in name or "SSLError" in name:
         return "Couldn't reach the site. Check your connection and try again.", False
     return ("%s: %s" % (name, msg))[:300], False

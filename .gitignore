@@ -15,3 +15,8 @@ android/app/src/main/python/app.py
 android/app/src/main/python/fic_core.py
 android/app/src/main/python/epub_tools.py
 android/app/src/main/assets/
+
+# signing keys: never commit these
+*.jks
+*.keystore
+keystore*.b64

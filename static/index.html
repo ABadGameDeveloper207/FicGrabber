@@ -100,6 +100,8 @@
   .icon { background:var(--card2); color:var(--fg); width:40px; height:42px; padding:0; margin:0; border-radius:12px; flex:none; font-size:17px; }
   .icon.open { background:var(--accent); color:#1d1b2e; text-decoration:none; display:grid; place-items:center; }
   a.icon { width:40px; height:42px; border-radius:12px; flex:none; font-size:18px; text-decoration:none; }
+  .rate { background:var(--card2); border-left:4px solid var(--accent); border-radius:12px; padding:12px 14px; margin-bottom:16px; font-size:14px; }
+  .rate[hidden] { display:none; }
   .empty { color:var(--muted); text-align:center; padding:30px 0; }
   .toast { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 20px); transform:translateX(-50%) translateY(120px);
     background:var(--fg); color:var(--bg); padding:12px 18px; border-radius:12px; font-size:14px; transition:transform .25s; max-width:90vw; z-index:9; }
@@ -126,6 +128,11 @@
 <div class="wrap">
   <h1>Fic<span>Grab</span></h1>
   <p class="sub">Paste a story or series link. FanFicFare builds the EPUB.</p>
+
+  <div class="rate" id="rateBanner" role="status" hidden>
+    <b>AO3 asked FicGrab to slow down.</b> Pauses between requests are longer for about <span class="rl"></span>.
+    If a download fails with "too many requests", wait 15 to 30 minutes or switch between Wi-Fi and mobile data.
+  </div>
 
   <form class="card" id="form">
     <div class="urlrow">
@@ -179,16 +186,7 @@
         <option value="balanced">Balanced (about 2.5 s)</option>
         <option value="default">FanFicFare's default (about 4 s)</option>
       </select>
-      <div class="hint">Each story takes a few requests, and the pause comes after every one. If AO3 starts answering "retry later", switch to Balanced or the default. Other sites keep their own pauses.</div>
-    </div>
-
-    <div class="field">
-      <label for="s_ua">Identify requests as</label>
-      <select id="s_ua">
-        <option value="fanficfare">FanFicFare (default)</option>
-        <option value="android">Android browser-style (names FicGrab)</option>
-      </select>
-      <div class="hint">Some sites answer an unknown tool name more slowly. If AO3 pages take a long time to arrive, try the second option and compare.</div>
+      <div class="hint">Fast is the default and the quickest option. If AO3 answers "too many requests", FicGrab warns you and automatically pauses longer for 15 minutes. If that keeps happening, choose Balanced or FanFicFare's default.</div>
     </div>
 
     <div class="grp">File</div>
@@ -260,7 +258,11 @@
   <h2>Library</h2>
   <div id="library"><div class="empty">Loading…</div></div>
 
-  <p style="text-align:center;margin-top:30px"><a href="/api/debug" style="color:var(--muted);font-size:12px">Debug info</a> &nbsp;·&nbsp; <a href="/api/netcheck" style="color:var(--muted);font-size:12px">Network check</a> &nbsp;·&nbsp; <a href="/api/speedtest" id="speedLink" style="color:var(--muted);font-size:12px">Speed test</a></p>
+  <p style="text-align:center;margin-top:30px;font-size:12px;color:var(--muted)">
+    <span id="ver">FicGrab</span> &nbsp;·&nbsp;
+    <a href="/api/debug" style="color:var(--muted)">Diagnostics</a> &nbsp;·&nbsp;
+    <a href="/api/netcheck" style="color:var(--muted)">Network check</a>
+  </p>
 </div>
 <input type="file" id="coverFile" accept="image/*" hidden>
 <input type="file" id="bookCoverFile" accept="image/*" hidden>
@@ -316,7 +318,7 @@ async function pollLookup(id){
       if (j.result.kind==='series') j.result.works.forEach(w => sel.add(w.n));
       renderPreview(); return;
     }
-    if (j.status==='error'){ L.state='error'; L.err=j.error; L.needsAdult=j.needs_adult; renderPreview(); return; }
+    if (j.status==='error'){ L.state='error'; L.err=j.error; L.needsAdult=j.needs_adult; renderPreview(); checkStatus(); return; }
     if (j.status==='cancelled'){ return; }
     L.phase = (j.phase || 'Looking up') + '…'; renderPreview();
   } catch(e){}
@@ -520,7 +522,7 @@ async function poll(id){
       else toast(j.note || 'Done');
       return;
     }
-    if (j.status==='error' || j.status==='cancelled') return;
+    if (j.status==='error' || j.status==='cancelled'){ checkStatus(); return; }
   } catch(e){}
   setTimeout(()=>poll(id), 1000);
 }
@@ -591,7 +593,6 @@ function fillSettings(s){
   $('#s_margin').value = s.margin_pct;
   $('#s_line').value = s.line_height;
   $('#s_delay').value = s.request_delay;
-  $('#s_ua').value = s.user_agent;
   $('#s_coverch1').checked = !!s.cover_in_chapter1;
   $('#s_extra').value = s.extra_ini;
 }
@@ -608,7 +609,6 @@ function readSettings(){
     margin_pct: $('#s_margin').value,
     line_height: $('#s_line').value,
     request_delay: $('#s_delay').value,
-    user_agent: $('#s_ua').value,
     cover_in_chapter1: $('#s_coverch1').checked,
     extra_ini: $('#s_extra').value,
   };
@@ -643,7 +643,21 @@ const qs = new URLSearchParams(location.search);
 const shared = qs.get('url') || qs.get('text');
 if (shared) { const m = shared.match(/https?:\/\/\S+/); if (m){ $('#url').value = m[0]; $('#clearUrl').hidden = false; setTimeout(startLookup, 300); } }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
-renderCover(); updateGo(); loadLibrary(); loadSettings();
+/* ================= version and rate-limit warning ================= */
+let rateTimer = null;
+function setRate(sec){
+  clearInterval(rateTimer);
+  const b = $('#rateBanner');
+  if (!sec){ b.hidden = true; return; }
+  let left = sec;
+  const draw = () => { b.hidden = false; b.querySelector('.rl').textContent = Math.max(1, Math.ceil(left/60)) + ' min'; };
+  draw();
+  rateTimer = setInterval(() => { left--; if (left <= 0){ clearInterval(rateTimer); b.hidden = true; } else if (left % 30 === 0) draw(); }, 1000);
+}
+async function checkStatus(){
+  try { const st = await api('/api/status'); $('#ver').textContent = 'FicGrab ' + st.version; setRate(st.rate_limited_seconds); } catch(e){}
+}
+renderCover(); updateGo(); loadLibrary(); loadSettings(); checkStatus();
 </script>
 </body>
 </html>

@@ -235,6 +235,29 @@ cfg = fic_core.make_config("https://archiveofourown.org/works/1", [str(ficapp.GE
 check(cfg.getConfig("slow_down_sleep_time") == "4", "'default' keeps FanFicFare's own 4s", cfg.getConfig("slow_down_sleep_time"))
 client.post("/api/settings/reset")
 
+print("Rate-limit warning")
+fic_core._RATE_LIMITED_UNTIL = 0.0
+st = client.get("/api/status").get_json()
+check(st["rate_limited_seconds"] == 0 and st["version"], "no warning when nothing has happened", st)
+msg, _ = fic_core.friendly_error(RuntimeError("Max retries exceeded (too many 429 error responses)"))
+check("too many requests" in msg and "15 to 30 minutes" in msg, "a 429 failure gives the 'asking for a break' message", msg)
+st = client.get("/api/status").get_json()
+check(800 < st["rate_limited_seconds"] <= 900, "...and starts a 15 minute cooldown", st)
+job = fic_core.Job("story", "x")
+fic_core._tls.job = job
+fic_core._NEXT_REQUEST_AT = 0.0
+fic_core._TimeShim(True).sleep(1.5)
+left = fic_core._NEXT_REQUEST_AT - time.monotonic()
+check(3.5 < left <= 4.1, "during the cooldown every pause is at least 4 s", left)
+fic_core._RATE_LIMITED_UNTIL = 0.0
+fic_core._NEXT_REQUEST_AT = 0.0
+fic_core._TimeShim(True).sleep(1.5)
+left = fic_core._NEXT_REQUEST_AT - time.monotonic()
+check(1.0 < left <= 1.6, "after it, the fast 1.5 s pause is back", left)
+fic_core._NEXT_REQUEST_AT = 0.0
+fic_core._tls.job = None
+check(client.get("/api/speedtest").status_code == 404, "the speed-test page is gone from the release")
+
 print("AO3 whole-work lookup (offline, fake AO3 pages)")
 sys.path.insert(0, str(Path(__file__).parent))
 import ao3_fixture as fx

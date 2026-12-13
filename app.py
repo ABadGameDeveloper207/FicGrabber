@@ -41,6 +41,8 @@ LIB_LOCK = threading.Lock()   # guards edits to existing library files
 
 # ---------------------------------------------------------------- settings
 
+VERSION = "1.0.0"      # also read by android/app/build.gradle for the APK version
+
 DEFAULT_SETTINGS = {
     "filename_template": "${title}-${siteabbrev}_${storyId}${formatext}",
     "include_titlepage": True,
@@ -52,7 +54,6 @@ DEFAULT_SETTINGS = {
     "font_size_pct": 100,           # body text size, percent
     "line_height": "",              # "" (reader default) or e.g. "1.4"
     "font_family": "",              # "", "serif" or "sans-serif"
-    "user_agent": "fanficfare",     # how requests identify themselves: "fanficfare" or "android"
     "request_delay": "fast",        # AO3 pause between requests: "fast", "balanced" or "default"
     "cover_in_chapter1": True,      # custom covers: top of chapter 1 (True) or a separate cover page
     "extra_ini": "",                # advanced: raw FanFicFare settings
@@ -60,11 +61,6 @@ DEFAULT_SETTINGS = {
 
 # AO3: FanFicFare's built-in pause is a random 0.5x-1.5x of 4 seconds after every request.
 DELAYS = {"fast": "1.5", "balanced": "2.5"}
-
-# FanFicFare identifies itself as "FFF/4.X". "android" sends a browser-style identity that still
-# names the app, which some sites answer faster than an unknown tool name.
-USER_AGENTS = {"android": "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) "
-                          "Chrome/126.0 Mobile Safari/537.36 FicGrab/1.0 (FanFicFare)"}
 
 # FanFicFare's stock EPUB stylesheet, minus the <body> rule (which we build from the settings).
 # Each line starts with a space (ini continuation) and % is doubled (ini escaping).
@@ -122,8 +118,6 @@ def clean_settings(data):
     s["font_family"] = ff if ff in ("", "serif", "sans-serif") else ""
     rd = str(d.get("request_delay", s["request_delay"]))
     s["request_delay"] = rd if rd in ("fast", "balanced", "default") else DEFAULT_SETTINGS["request_delay"]
-    ua = str(d.get("user_agent", s["user_agent"]))
-    s["user_agent"] = ua if ua in ("fanficfare", "android") else DEFAULT_SETTINGS["user_agent"]
     s["cover_in_chapter1"] = bool(d.get("cover_in_chapter1", s["cover_in_chapter1"]))
     s["extra_ini"] = str(d.get("extra_ini", ""))[:20000]
     return s
@@ -153,7 +147,7 @@ def build_generated_ini(s):
         "output_filename: " + s["filename_template"].replace("%", "%%"),
         f"include_titlepage: {str(s['include_titlepage']).lower()}",
         f"add_chapter_numbers: {s['add_chapter_numbers']}",
-    ] + (["user_agent: " + USER_AGENTS[s["user_agent"]]] if s["user_agent"] in USER_AGENTS else []) + [
+    ] + [
         "",
         "[epub]",
         f"epub_version: {s['epub_version']}",
@@ -164,8 +158,6 @@ def build_generated_ini(s):
     ao3 = []
     if s["request_delay"] in DELAYS:
         ao3.append("slow_down_sleep_time: " + DELAYS[s["request_delay"]])
-    if s["user_agent"] in USER_AGENTS:
-        ao3.append("user_agent: " + USER_AGENTS[s["user_agent"]])
     if ao3:
         lines += ["[archiveofourown.org]"] + ao3 + [""]
     return "\n".join(lines)
@@ -447,81 +439,9 @@ def api_netcheck():
     return "\n".join(out), 200, {"Content-Type": "text/plain; charset=utf-8"}
 
 
-@app.get("/api/speedtest")
-def api_speedtest():
-    """Fetch the same AO3 pages with two different HTTP stacks, one at a time with idle gaps,
-    to find out whether the slowness depends on how the request is made."""
-    import socket
-    from flask import Response
-    work = re.search(r"/works/(\d+)", request.args.get("url", "") or "")
-    work = work.group(1) if work else re.sub(r"\D", "", request.args.get("work", ""))[:12]
-    UA = "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36"
-    pages = ["https://archiveofourown.org/works/%s/navigate?view_adult=true" % work,
-             "https://archiveofourown.org/works/%s?view_full_work=true&view_adult=true" % work]
-
-    def python_fetch(url):
-        import requests
-        t0 = time.monotonic()
-        r = requests.get(url, headers={"User-Agent": UA}, stream=True, timeout=(15, 110))
-        first = time.monotonic() - t0
-        size = 0
-        for chunk in r.iter_content(65536):
-            size += len(chunk)
-        return r.status_code, first, time.monotonic() - t0, size, r.headers
-
-    def java_fetch(url):
-        from java import jarray, jbyte
-        from java.net import URL
-        t0 = time.monotonic()
-        conn = URL(url).openConnection()
-        conn.setRequestProperty("User-Agent", UA)
-        conn.setConnectTimeout(15000)
-        conn.setReadTimeout(110000)
-        code = conn.getResponseCode()
-        first = time.monotonic() - t0
-        stream = conn.getInputStream() if code < 400 else conn.getErrorStream()
-        buf = jarray(jbyte)(65536)
-        size = 0
-        while stream is not None:
-            n = stream.read(buf)
-            if n < 0:
-                break
-            size += n
-        hdrs = {"retry-after": conn.getHeaderField("Retry-After"), "server": conn.getHeaderField("Server")}
-        return code, first, time.monotonic() - t0, size, hdrs
-
-    if not work:
-        # No story given yet: show a small form here, so nothing else (like the app's automatic
-        # lookup) runs at the same time and skews the timings.
-        return ("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
-                "<body style='font:16px system-ui;margin:20px;background:#1d1b2e;color:#f2f0ff'>"
-                "<h3>Speed test</h3><p>Paste the story link, then tap Start. Nothing else runs while it works.</p>"
-                "<form method=get action=/api/speedtest>"
-                "<input name=url type=url required placeholder='https://archiveofourown.org/works/...' "
-                "style='width:100%;box-sizing:border-box;padding:12px;font:inherit;border-radius:10px;border:0;margin-bottom:12px'>"
-                "<button style='padding:12px 18px;font:inherit;font-weight:600;border:0;border-radius:10px;background:#ff7a59'>Start</button>"
-                "</form></body>"), 200, {"Content-Type": "text/html; charset=utf-8"}
-
-    def run():
-        yield "SPEED TEST for work %s\nEach page is fetched by two methods, one at a time, with a 12 s break between them.\nThis can take several minutes if AO3 is slow. Keep this page open.\n\n" % work
-        steps = []
-        for url in pages:
-            steps += [("Python (what FicGrab uses)", python_fetch, url), ("Android's own HTTP", java_fetch, url)]
-        for i, (label, fn, url) in enumerate(steps):
-            if i:
-                time.sleep(12)
-            yield "%s  %s\n" % (label, url.replace("https://archiveofourown.org", "").split("?")[0] + ("  (whole work)" if "full" in url else ""))
-            try:
-                code, first, total, size, hdrs = fn(url)
-                extra = {k: v for k, v in dict(hdrs).items() if str(k).lower() in ("retry-after", "server") and v}
-                yield "   HTTP %s, first reply after %.1fs, finished after %.1fs, %d KB %s\n\n" % (code, first, total, size // 1024, extra or "")
-            except ImportError:
-                yield "   not available here\n\n"
-            except Exception as e:  # noqa: BLE001
-                yield "   FAILED: %s\n\n" % e
-        yield "Done. If one method is much faster than the other, that is the fix to build.\n"
-
-    return Response(run(), mimetype="text/plain; charset=utf-8", headers={"X-Accel-Buffering": "no", "Cache-Control": "no-store"})
+@app.get("/api/status")
+def api_status():
+    return jsonify({"version": VERSION, "rate_limited_seconds": fic_core.rate_limit_left()})
 
 
 @app.get("/healthz")

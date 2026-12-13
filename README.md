@@ -1,105 +1,145 @@
 # FicGrab
 
-A tiny mobile-first app that wraps [FanFicFare](https://github.com/JimmXinu/FanFicFare)
-to download fanfiction as EPUBs. It runs two ways:
+An Android app (and small web app) that downloads fanfiction as EPUBs with
+[FanFicFare](https://github.com/JimmXinu/FanFicFare). FanFicFare runs on the phone itself, so
+nothing goes through a server of ours: the app talks directly to the story site.
 
-- **Android APK**: FanFicFare runs on the phone itself (Python embedded via Chaquopy)
-- **Web app**: run `app.py` on a computer and open it from your phone
+## Features
 
-## Build the APK
+- **Preview first.** Paste a link and see the title, author, chapters, words and summary before
+  anything is downloaded. AO3 chapter links are trimmed to the whole story automatically.
+- **Progress and Cancel** for every download.
+- **Series.** Pick all or some works of an AO3 series and get one merged EPUB with a series page
+  and a table of contents grouped by work.
+- **Custom covers**, at download time or later from the library. The cover is shown at the top of
+  chapter 1 (or on its own cover page, your choice in Settings).
+- **Update existing** stories with only the new chapters.
+- **Settings** for the save folder, file names, EPUB version and text style, plus any raw
+  FanFicFare option.
+- **Fast by default, polite when needed.** See [Speed and rate limits](#speed-and-rate-limits).
 
-The `android/` folder is a complete Gradle project. You need network access to Google/Maven
-and Gradle servers, so build it somewhere with normal internet.
+## Install
 
-### Option A: GitHub Actions (no local setup)
+Get the latest `FicGrab-x.y.z.apk` from the repository's **Releases** page and open it on your
+phone (Android 10 or newer). Android will ask you to allow installing from your browser or files
+app the first time.
 
-1. Push this whole folder to a new GitHub repo (`.github/workflows/build-apk.yml` is included).
-2. Open the repo's **Actions** tab, run **Build APK** (it also runs on every push).
-3. Download the **FicGrab-debug-apk** artifact, unzip it, and install `app-debug.apk`
-   (allow "install unknown apps" for your browser/files app when prompted).
+Updates: install the newer APK over the old one. This only works if both APKs were signed with
+the same key (see [Releasing](#releasing)); otherwise uninstall first. Uninstalling removes the
+app's own library list and settings, but EPUBs you saved to Downloads or your chosen folder stay.
 
-### Option B: Android Studio
+## Using it
 
-1. **File > Open** the `android/` folder and let Gradle sync.
-2. **Build > Build APK(s)**, or press Run with a phone/emulator connected.
-3. APK path: `android/app/build/outputs/apk/debug/app-debug.apk`
+1. Paste a story or series link. The preview appears by itself.
+2. Tap **Download EPUB** (or tick the works you want for a series).
+3. When it finishes, tap the download arrow to save/open it, or find it in
+   `Downloads/FicGrab` (or the folder you picked in Settings).
 
-### Option C: command line
+You can also share a link from your browser to FicGrab.
 
-With JDK 17, Android SDK (API 35) and Gradle 8.9 installed:
+## Speed and rate limits
 
-    cd android && gradle assembleDebug
+For AO3 FicGrab reads a story's information from the whole-work page, so a story needs two
+requests instead of three, and it waits about 1.5 s between requests (FanFicFare's own default is
+about 4 s). That is the fastest setting and it is the default.
 
-The first build downloads Python and the pip packages (Chaquopy), so it takes a few minutes.
+AO3 limits how fast any one connection may ask for pages. If it answers "too many requests"
+(HTTP 429), FicGrab:
 
-## Using the app
+- shows a warning banner with the time left,
+- pauses at least 4 s between requests for the next 15 minutes, and
+- tells you to wait 15 to 30 minutes, or switch between Wi-Fi and mobile data, if a download fails.
 
-- **Paste a link.** FicGrab looks it up straight away and shows the title, author, length and
-  summary before anything is downloaded. AO3 chapter links (`/works/123/chapters/456`) are
-  trimmed to the whole story automatically.
-- **Download EPUB.** A progress bar shows the chapter being fetched. **Cancel** stops it
-  immediately, and nothing half-finished is left behind.
-- **Series.** Paste an AO3 series link (or tap "view the whole series" on a work that belongs to
-  one). Tick the works you want, or use All / None / a range, and they are merged into one EPUB
-  with a series page and a two-level table of contents. "Also keep each work as its own EPUB"
-  saves the separate files too.
-- **Custom cover.** Pick a picture under the link box before downloading, or tap the picture
-  button on any book in the library. By default it is the book's cover *and* appears at the top
-  of chapter 1; untick that in Settings to get a separate cover page instead.
-- **Update existing** fetches only new chapters of a story you already have.
-- Tap the download arrow to save into `Downloads/FicGrab` (or the folder chosen in Settings)
-  and pick a reader app to open it.
-- In your browser, **Share** a story link to **FicGrab** and it pre-fills the address.
-- Requires Android 10+ (minSdk 29). Built for arm64 phones and x86_64 emulators.
+Things that make rate limits more likely: many downloads in a row, big series, several devices on
+the same network, a VPN. If it keeps happening, set **Settings > Speed** to Balanced or
+FanFicFare's default. AO3's own response time also varies a lot; a slow story page is usually
+AO3, not the phone.
 
-### Speed
+## Privacy
 
-Most of a download's time is FanFicFare's polite pause after every request to the site. For AO3
-the default is about 4 s per request, and a story needs a few requests. FicGrab defaults to about
-1.5 s (Settings > Speed); if AO3 starts answering "retry later", switch to Balanced or
-FanFicFare's default. The lookup you see in the preview is reused by the download, so the story
-page isn't fetched twice. Parsing is unchanged, so the EPUBs are identical to what FanFicFare
-normally makes.
+FicGrab has no account, analytics or server. The only network traffic is the requests to the
+story sites you ask for. Downloads, settings and your library stay on the phone. If you add
+site logins under Settings > Advanced, they are stored in the app's private storage only.
 
-## Run as a web app instead
+## Please be kind to the sites
+
+Use FicGrab for personal copies of stories you could read anyway, respect each site's terms and
+authors' wishes, and don't share downloaded files without the author's permission.
+
+## Build it yourself
+
+### GitHub Actions (no local setup)
+
+1. Push this folder to a GitHub repository.
+2. Open **Actions > Build APK**. It runs on every push. Download the artifact
+   **FicGrab-x.y.z** from the run page and unzip it to get the APK.
+
+### Locally
+
+With JDK 17, the Android SDK (API 35) and Gradle 8.9:
+
+    cd android && gradle assembleRelease
+
+The APK is `android/app/build/outputs/apk/release/app-release.apk`. The first build downloads
+Python and the pip packages (Chaquopy), so it takes a few minutes. Android Studio can also open
+the `android/` folder.
+
+### Run as a web app (computer)
 
     pip install -r requirements.txt
     python app.py
 
-Open `http://<computer-ip>:5000` on your phone. There is no authentication, so keep it on a
-trusted network.
+Then open `http://<your-computer's-ip>:5000` on your phone. Anyone on your network can use it,
+so only do this on a network you trust.
 
-## Config
+## Releasing
 
-- `FICGRAB_LIBRARY`: where EPUBs are stored (default `./library`)
-- `FICGRAB_PERSONAL_INI`: path to a FanFicFare `personal.ini` for site logins, cookies or
-  output settings (default `./personal.ini` if it exists; on Android
-  `<app files>/personal.ini`, which isn't exposed in the UI yet)
-- `PORT`: web app only, default 5000
+1. Change `VERSION = "x.y.z"` in `app.py` (the APK version is read from there) and add a section
+   for it at the top of `CHANGELOG.md`.
+2. Commit, then tag and push: `git tag vx.y.z && git push --tags`. The workflow builds the APK
+   and publishes it on the Releases page with the changelog section as the notes. It refuses to
+   publish if the tag and `VERSION` disagree.
+
+### Signing key (do this once, before your first public release)
+
+Android only installs an update over an app signed with the same key, so create one key and keep
+it forever.
+
+    keytool -genkeypair -v -keystore ficgrab.jks -alias ficgrab -keyalg RSA -keysize 4096 -validity 36500
+    base64 -w0 ficgrab.jks > ficgrab.jks.b64      # on Windows: certutil -encode ficgrab.jks ficgrab.jks.b64
+
+In the repository go to **Settings > Secrets and variables > Actions** and add:
+
+| Secret | Value |
+|---|---|
+| `KEYSTORE_BASE64` | the contents of `ficgrab.jks.b64` |
+| `KEYSTORE_PASSWORD` | the keystore password |
+| `KEY_ALIAS` | `ficgrab` |
+| `KEY_PASSWORD` | the key password |
+
+Back up `ficgrab.jks` and its passwords somewhere safe, and never commit them (`.gitignore`
+already excludes `*.jks`). Without the secrets the workflow still builds, but signs with a
+temporary key and prints a warning; such an APK can't be updated in place.
 
 ## How it fits together
 
-- `app.py`: Flask routes (preview, download, cancel, library, covers, settings)
-- `fic_core.py`: FanFicFare work in-process (Android can't spawn Python subprocesses): URL
-  cleanup, previews, single and series downloads, cancellation, one download at a time
-- `epub_tools.py`: standard-library EPUB editing: custom covers and merging works into one book
-- `static/`: the UI
-- `android/`: Gradle project. At build time the three `.py` files and `static/` are copied in,
-  and `MainActivity` starts the server on `127.0.0.1:5057` and shows it in a WebView (it also
-  provides the folder and picture pickers).
-- `tests/run_checks.py`: offline end-to-end checks using FanFicFare's built-in test site
+- `app.py`: Flask routes (preview, download, cancel, library, covers, settings, status)
+- `fic_core.py`: all FanFicFare work in-process, URL cleanup, previews, single and series
+  downloads, cancellation, pacing and rate-limit handling
+- `epub_tools.py`: standard-library EPUB editing (custom covers, merging works into one book)
+- `static/`: the user interface
+- `android/`: the Gradle project; `MainActivity` starts the server on `127.0.0.1:5057` and shows
+  it in a WebView, and provides the folder and picture pickers. At build time the three `.py`
+  files and `static/` are copied in.
+- `tests/run_checks.py`: offline end-to-end checks (`python tests/run_checks.py`); optional
+  extras: `pip install pillow epubcheck`
 
-## Notes
-
-- FanFicFare's optional native extras (`apsw` browser-cache reading, `brotli`, Pillow) are not
-  included in the APK because they have no Android wheels. Normal downloads don't need them;
-  image embedding (`include_images`) won't work.
-- The APK is debug-signed, which is fine for sideloading. Use your own keystore to publish.
-- Merged series EPUBs are EPUB 2 whatever the EPUB-version setting says.
-- Cover images: JPEG, PNG or GIF (other formats are converted to JPEG by the page first).
+Notes: merged series EPUBs are always EPUB 2. Cover images can be JPEG, PNG or GIF (other types
+are converted by the page first). Images inside stories are not downloaded in the Android app.
 
 ## Credits and licence
 
 FicGrab is a front end for [FanFicFare](https://github.com/JimmXinu/FanFicFare) by Jim Miller and
-contributors (Apache-2.0). It bundles html2text (GPL-3.0), so FicGrab is released under
-GPL-3.0 if you share the APK. See `THIRD_PARTY_NOTICES.md`.
+contributors (Apache-2.0), and bundles html2text (GPL-3.0). FicGrab is therefore released under
+the **GNU GPL v3**: see `LICENSE`. Other components are listed in `THIRD_PARTY_NOTICES.md`.
+FicGrab is not affiliated with FanFicFare or with any story site.
