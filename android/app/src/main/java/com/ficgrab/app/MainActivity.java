@@ -20,7 +20,6 @@ import android.provider.MediaStore;
 import android.util.Log;
 import android.webkit.JavascriptInterface;
 import android.webkit.JsResult;
-import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -49,7 +48,6 @@ public class MainActivity extends Activity {
     private static final String BASE_URL = "http://127.0.0.1:" + PORT;
     private static final Pattern URL_PATTERN = Pattern.compile("https?://\\S+");
     private static final int REQ_PICK_FOLDER = 42;
-    private static final int REQ_PICK_IMAGE = 43;
     private static final String PREFS = "ficgrab";
     private static final String KEY_TREE = "tree_uri";
     private static final String EPUB_MIME = "application/epub+zip";
@@ -58,7 +56,6 @@ public class MainActivity extends Activity {
     private WebView web;
     private File libraryDir;
     private String pendingPath = "/";
-    private ValueCallback<Uri[]> fileCallback;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -105,22 +102,6 @@ public class MainActivity extends Activity {
                         .setNegativeButton(android.R.string.cancel, (d, w) -> result.cancel())
                         .setOnCancelListener(d -> result.cancel())
                         .show();
-                return true;
-            }
-
-            // <input type=file> (cover pictures): WebView does nothing unless we open the picker.
-            @Override
-            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
-                                             FileChooserParams params) {
-                if (fileCallback != null) fileCallback.onReceiveValue(null);
-                fileCallback = callback;
-                try {
-                    startActivityForResult(params.createIntent(), REQ_PICK_IMAGE);
-                } catch (ActivityNotFoundException e) {
-                    fileCallback = null;
-                    toast("No file picker available");
-                    return false;
-                }
                 return true;
             }
         });
@@ -214,15 +195,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_PICK_IMAGE) {
-            // The callback must always be answered, even when the picker was cancelled.
-            if (fileCallback != null) {
-                fileCallback.onReceiveValue(
-                        WebChromeClient.FileChooserParams.parseResult(resultCode, data));
-                fileCallback = null;
-            }
-            return;
-        }
         if (requestCode != REQ_PICK_FOLDER || resultCode != RESULT_OK || data == null) return;
         Uri tree = data.getData();
         if (tree == null) return;

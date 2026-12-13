@@ -29,82 +29,40 @@
   input[type=url], input[type=text], input[type=number], textarea {
     width:100%; font:inherit; color:var(--fg); background:var(--card2);
     border:2px solid transparent; border-radius:12px; padding:12px; outline:none; }
-  input[type=url] { padding:14px 40px 14px 14px; }
+  input[type=url] { padding:14px; }
   input:focus, textarea:focus { border-color:var(--accent); }
   textarea { min-height:110px; font:13px/1.4 ui-monospace,Menlo,Consolas,monospace; resize:vertical; }
-  .urlrow { position:relative; }
-  .clear { position:absolute; right:6px; top:50%; transform:translateY(-50%); width:34px; height:34px; margin:0; padding:0;
-    background:transparent; color:var(--muted); font-size:22px; line-height:1; border-radius:50%; }
   .row { display:flex; gap:10px; align-items:center; margin-top:12px; flex-wrap:wrap; }
   select { font:inherit; color:var(--fg); background:var(--card2); border:0; border-radius:10px; padding:10px; flex:1; min-width:0; }
   label.chk { display:flex; gap:8px; align-items:center; font-size:14px; color:var(--muted); }
-  label.chk.warn { color:var(--accent); font-weight:600; }
   button { font:inherit; font-weight:600; border:0; border-radius:12px; padding:14px 18px;
     background:var(--accent); color:#1d1b2e; cursor:pointer; width:100%; margin-top:14px; }
   button:active { transform:scale(.98); }
   button:disabled { opacity:.5; }
   button.sec { background:var(--card2); color:var(--fg); width:auto; margin-top:0; padding:10px 14px; font-weight:500; }
-  button.link { background:none; color:var(--accent); width:auto; margin:0; padding:6px 0; font-weight:600; text-align:left; }
-
-  /* preview */
-  .pv { background:var(--card2); border-radius:14px; padding:14px; margin-top:12px; }
-  .pv .t { font-weight:700; font-size:17px; line-height:1.25; }
-  .pv .by { color:var(--muted); font-size:14px; margin-top:2px; }
-  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
-  .chips span { background:var(--card); border-radius:99px; padding:3px 10px; font-size:12px; color:var(--muted); }
-  .pv .sum { font-size:14px; margin-top:10px; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; white-space:pre-line; cursor:pointer; }
-  .pv .sum.open { -webkit-line-clamp:unset; display:block; }
-  .pv .loading { display:flex; gap:12px; align-items:center; color:var(--muted); font-size:14px; }
-  .pv .bad { color:var(--err); font-size:14px; }
-  .pv .tools { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:12px 0 6px; }
-  .pv .tools button.sec { padding:8px 14px; font-size:13px; background:var(--card); }
-  .pv .tools .rng { display:flex; gap:8px; align-items:center; flex-wrap:nowrap; margin-left:auto; }
-  .pv .tools input[type=number] { width:62px; padding:7px 8px; text-align:center; font-size:14px; }
-  .works { max-height:320px; overflow:auto; margin:0 -6px; padding:0 6px; }
-  .work { display:flex; gap:10px; padding:8px 0; border-top:1px solid var(--card); align-items:flex-start; }
-  .work:first-child { border-top:0; }
-  .work input { margin-top:4px; width:18px; height:18px; flex:none; accent-color:var(--accent); }
-  .work .wt { font-size:14px; font-weight:600; word-break:break-word; }
-  .work .wm { font-size:12px; color:var(--muted); }
-  .count { font-size:13px; color:var(--muted); }
-
-  /* cover picker */
-  .cover { display:flex; gap:12px; align-items:center; margin-top:12px; }
-  .cover .thumb { width:38px; height:54px; border-radius:6px; background:var(--card2) center/cover no-repeat; flex:none; border:1px dashed var(--muted); }
-  .cover .thumb.has { border:0; }
-  .cover .ct { flex:1; min-width:0; font-size:14px; color:var(--muted); }
-
-  /* jobs */
-  .job { display:flex; gap:12px; align-items:flex-start; padding:12px 0; border-top:1px solid var(--card2); font-size:14px; }
+  .job { display:flex; gap:12px; align-items:center; padding:12px 0; border-top:1px solid var(--card2); font-size:14px; }
   .job:first-child { border-top:0; }
-  .job .u { flex:1; min-width:0; }
-  .job .n { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
-  .job .s { font-size:12px; color:var(--muted); white-space:normal; word-break:break-word; margin-top:2px; }
-  .job .s.err { color:var(--err); }
-  .job .stat { font-size:11px; color:var(--muted); opacity:.8; margin-top:2px; }
-  .bar { height:5px; background:var(--card2); border-radius:3px; margin-top:7px; overflow:hidden; }
-  .bar i { display:block; height:100%; background:var(--accent); border-radius:3px; transition:width .4s; }
-  .bar.ind i { width:35%; animation:slide 1.2s ease-in-out infinite; }
-  @keyframes slide { 0% { margin-left:-35%; } 100% { margin-left:100%; } }
-  .job .x { width:auto; margin:0; padding:6px 12px; font-size:12px; font-weight:600; background:var(--card2); color:var(--fg); }
+  .job .u { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .job .s { font-size:12px; color:var(--muted); white-space:normal; word-break:break-word; }
+  .job .s.err { color:var(--err); white-space:normal; }
   .spin { width:18px; height:18px; border:3px solid var(--card2); border-top-color:var(--accent);
-    border-radius:50%; animation:r .8s linear infinite; flex:none; margin-top:1px; }
+    border-radius:50%; animation:r .8s linear infinite; flex:none; }
   @keyframes r { to { transform:rotate(360deg); } }
-  .dot { width:18px; height:18px; border-radius:50%; flex:none; text-align:center; font-size:12px; line-height:18px; color:#1d1b2e; margin-top:1px; }
-  .dot.ok { background:var(--ok); } .dot.err { background:var(--err); } .dot.off { background:var(--muted); }
+  .dot { width:18px; height:18px; border-radius:50%; flex:none; text-align:center; font-size:12px; line-height:18px; color:#1d1b2e; }
+  .dot.ok { background:var(--ok); } .dot.err { background:var(--err); }
   h2 { font-size:13px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); margin:0 0 8px 4px; }
-  .book { display:flex; align-items:center; gap:10px; background:var(--card); border-radius:14px; padding:12px 12px 12px 14px; margin-bottom:10px; }
+  .book { display:flex; align-items:center; gap:12px; background:var(--card); border-radius:14px; padding:12px 12px 12px 14px; margin-bottom:10px; }
   .book .t { flex:1; min-width:0; }
   .book .n { font-weight:600; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; word-break:break-word; }
   .book .m { font-size:12px; color:var(--muted); }
-  .icon { background:var(--card2); color:var(--fg); width:40px; height:42px; padding:0; margin:0; border-radius:12px; flex:none; font-size:17px; }
+  .icon { background:var(--card2); color:var(--fg); width:42px; height:42px; padding:0; margin:0; border-radius:12px; flex:none; font-size:18px; }
   .icon.open { background:var(--accent); color:#1d1b2e; text-decoration:none; display:grid; place-items:center; }
-  a.icon { width:40px; height:42px; border-radius:12px; flex:none; font-size:18px; text-decoration:none; }
+  a.icon { width:42px; height:42px; border-radius:12px; flex:none; font-size:18px; text-decoration:none; }
   .empty { color:var(--muted); text-align:center; padding:30px 0; }
   .toast { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 20px); transform:translateX(-50%) translateY(120px);
     background:var(--fg); color:var(--bg); padding:12px 18px; border-radius:12px; font-size:14px; transition:transform .25s; max-width:90vw; z-index:9; }
   .toast.show { transform:translateX(-50%) translateY(0); }
-
+ 
   /* settings */
   details.card summary { cursor:pointer; font-weight:600; list-style:none; display:flex; justify-content:space-between; align-items:center; }
   details.card summary::-webkit-details-marker { display:none; }
@@ -114,7 +72,7 @@
   .grp:first-of-type { margin-top:14px; }
   .field { margin-top:10px; }
   .field > label { display:block; font-size:13px; color:var(--muted); margin-bottom:4px; }
-  .field .hint, .hint { font-size:12px; color:var(--muted); margin-top:4px; }
+  .field .hint { font-size:12px; color:var(--muted); margin-top:4px; }
   .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .folder { display:flex; gap:10px; align-items:center; background:var(--card2); border-radius:12px; padding:10px 12px; }
   .folder .fn { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
@@ -125,42 +83,29 @@
 <body>
 <div class="wrap">
   <h1>Fic<span>Grab</span></h1>
-  <p class="sub">Paste a story or series link. FanFicFare builds the EPUB.</p>
-
+  <p class="sub">Paste a story link. FanFicFare builds the EPUB.</p>
+ 
   <form class="card" id="form">
-    <div class="urlrow">
-      <input type="url" id="url" placeholder="https://archiveofourown.org/works/…" autocomplete="off" autocapitalize="off" spellcheck="false" required>
-      <button type="button" class="clear" id="clearUrl" aria-label="Clear" hidden>×</button>
-    </div>
-
-    <div id="preview" aria-live="polite"></div>
-
+    <input type="url" id="url" placeholder="https://archiveofourown.org/works/…" autocomplete="off" autocapitalize="off" spellcheck="false" required>
     <div class="row">
       <select id="mode" aria-label="Mode">
-        <option value="normal">New / re-download</option>
-        <option value="update">Update existing (new chapters only)</option>
+        <option value="normal">New / normal</option>
+        <option value="update">Update existing</option>
+        <option value="force">Force rebuild</option>
       </select>
-      <label class="chk" id="adultLbl"><input type="checkbox" id="adult"> I'm 18+</label>
+      <label class="chk"><input type="checkbox" id="adult"> I'm 18+</label>
     </div>
-
-    <div class="cover">
-      <div class="thumb" id="coverThumb"></div>
-      <div class="ct" id="coverLabel">Cover: whatever the story has</div>
-      <button type="button" class="sec" id="pickCover">Choose</button>
-      <button type="button" class="sec" id="clearCover" hidden>Remove</button>
-    </div>
-
     <button id="go" type="submit">Download EPUB</button>
   </form>
-
+ 
   <div class="card" id="jobsCard" hidden>
     <h2 style="margin-left:0">Downloads</h2>
     <div id="jobs"></div>
   </div>
-
+ 
   <details class="card" id="settings">
     <summary>Settings</summary>
-
+ 
     <div id="folderGroup" hidden>
       <div class="grp">Save location</div>
       <div class="folder">
@@ -168,20 +113,9 @@
         <button type="button" class="sec" id="pickFolder">Choose</button>
         <button type="button" class="sec" id="clearFolder" hidden>Reset</button>
       </div>
-      <div class="hint">Finished EPUBs are copied here automatically (while the app is open). Re-downloading a story replaces its file.</div>
+      <div class="hint" style="font-size:12px;color:var(--muted);margin-top:6px">Finished EPUBs are copied here automatically (while the app is open). Re-downloading a story replaces its file.</div>
     </div>
-
-    <div class="grp">Speed</div>
-    <div class="field">
-      <label for="s_delay">Pause between requests to AO3</label>
-      <select id="s_delay">
-        <option value="fast">Fast (about 1.5 s)</option>
-        <option value="balanced">Balanced (about 2.5 s)</option>
-        <option value="default">FanFicFare's default (about 4 s)</option>
-      </select>
-      <div class="hint">Each story takes a few requests, and the pause comes after every one. If AO3 starts answering "retry later", switch to Balanced or the default. Other sites keep their own pauses.</div>
-    </div>
-
+ 
     <div class="grp">File</div>
     <div class="field">
       <label for="s_filename">File name template</label>
@@ -202,11 +136,7 @@
       <label class="chk"><input type="checkbox" id="s_titlepage"> Title page</label>
       <label class="chk"><input type="checkbox" id="s_tocpage"> Contents page</label>
     </div>
-
-    <div class="grp">Cover</div>
-    <label class="chk"><input type="checkbox" id="s_coverch1"> Show a custom cover at the top of chapter 1</label>
-    <div class="hint">On: the image is the book's cover and also appears at the top of the first chapter. Off: it gets its own cover page at the start instead. A series merged into one EPUB always uses EPUB 2.</div>
-
+ 
     <div class="grp">Text</div>
     <div class="field two">
       <div>
@@ -233,305 +163,95 @@
       <select id="s_line"><option value="">Reader default</option><option value="1.2">1.2</option><option value="1.4">1.4</option><option value="1.6">1.6</option><option value="1.8">1.8</option><option value="2.0">2.0</option></select>
       <div class="hint">Some reader apps override fonts and spacing with their own settings.</div>
     </div>
-
+ 
     <div class="grp">Advanced</div>
     <div class="field">
       <label for="s_extra">Extra FanFicFare settings (ini format)</label>
       <textarea id="s_extra" spellcheck="false" autocapitalize="off" placeholder="[defaults]&#10;include_subject_tags: genre, characters"></textarea>
       <div class="hint">Any FanFicFare option, including site logins. Applied after the options above.</div>
     </div>
-
+ 
     <div class="btns">
       <button type="button" id="saveSettings">Save settings</button>
       <button type="button" class="sec" id="resetSettings">Defaults</button>
     </div>
-    <div class="hint" style="margin-top:10px">Settings apply to new downloads. To apply them to a story you already have, download it again.</div>
+    <div class="hint" style="font-size:12px;color:var(--muted);margin-top:10px">Settings apply to new downloads. To apply them to a story you already have, download it again with <b>Force rebuild</b>.</div>
   </details>
-
+ 
   <h2>Library</h2>
   <div id="library"><div class="empty">Loading…</div></div>
-
+ 
   <p style="text-align:center;margin-top:30px"><a href="/api/debug" style="color:var(--muted);font-size:12px">Debug info</a></p>
 </div>
-<input type="file" id="coverFile" accept="image/*" hidden>
-<input type="file" id="bookCoverFile" accept="image/*" hidden>
 <div class="toast" id="toast"></div>
-
+ 
 <script>
 const $ = s => document.querySelector(s);
 const jobs = new Map();
 const A = window.FicGrabAndroid || null;   // present only inside the Android app
-
-function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('show'),3200); }
-const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ 
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('show'),2600); }
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function fmtSize(b){ return b>1048576 ? (b/1048576).toFixed(1)+' MB' : Math.max(1,Math.round(b/1024))+' KB'; }
 function fmtDate(t){ return new Date(t*1000).toLocaleDateString(undefined,{month:'short',day:'numeric'}); }
-function fmtDur(s){ s=Math.round(s); return s<60 ? s+'s' : Math.floor(s/60)+'m '+String(s%60).padStart(2,'0')+'s'; }
-async function api(path, body, method){
-  const opt = {method: method || (body!==undefined ? 'POST' : 'GET')};
-  if (body!==undefined){ opt.headers={'Content-Type':'application/json'}; opt.body=JSON.stringify(body); }
-  const r = await fetch(path, opt); let j={}; try{ j = await r.json(); }catch(e){}
-  if (!r.ok) throw new Error(j.error || ('Request failed ('+r.status+')'));
-  return j;
-}
-
-/* ================= lookup / preview ================= */
-let L = {state:'idle', jobId:null, data:null, err:null, needsAdult:false, timer:null};
-let sel = new Set();           // selected work numbers in a series
-const validUrl = u => /^https?:\/\/\S+\.\S+/.test(u);
-
-function resetLookup(){
-  clearTimeout(L.timer);
-  if (L.jobId && L.state==='loading') api('/api/jobs/'+L.jobId+'/cancel', {}).catch(()=>{});
-  L = {state:'idle', jobId:null, data:null, err:null, needsAdult:false, timer:null};
-  sel = new Set(); renderPreview();
-}
-async function startLookup(){
-  const url = $('#url').value.trim();
-  if (!validUrl(url)) return;
-  if (L.jobId && L.state==='loading') api('/api/jobs/'+L.jobId+'/cancel', {}).catch(()=>{});
-  L = {state:'loading', jobId:null, data:null, err:null, needsAdult:false, timer:null, phase:'Looking up…'};
-  sel = new Set(); renderPreview();
-  try {
-    const r = await api('/api/preview', {url, adult:$('#adult').checked});
-    if (r.url && r.url !== url){ $('#url').value = r.url; if (r.note) toast(r.note); }
-    L.jobId = r.id; pollLookup(r.id);
-  } catch(e){ L.state='error'; L.err=e.message; renderPreview(); }
-}
-async function pollLookup(id){
-  try {
-    const j = await api('/api/jobs/'+id);
-    if (L.jobId !== id) return;                       // superseded
-    if (j.status==='done'){
-      L.state='ready'; L.data=j.result;
-      if (j.result.kind==='series') j.result.works.forEach(w => sel.add(w.n));
-      renderPreview(); return;
-    }
-    if (j.status==='error'){ L.state='error'; L.err=j.error; L.needsAdult=j.needs_adult; renderPreview(); return; }
-    if (j.status==='cancelled'){ return; }
-    L.phase = (j.phase || 'Looking up') + '…'; renderPreview();
-  } catch(e){}
-  setTimeout(()=>pollLookup(id), 700);
-}
-
-function renderPreview(){
-  const box = $('#preview'), d = L.data;
-  $('#adultLbl').classList.toggle('warn', !!L.needsAdult);
-  updateGo();
-  if (L.state==='idle'){ box.innerHTML=''; return; }
-  if (L.state==='loading'){ box.innerHTML = `<div class="pv"><div class="loading"><div class="spin"></div><span>${esc(L.phase||'Looking up…')}</span></div></div>`; return; }
-  if (L.state==='error'){
-    box.innerHTML = `<div class="pv"><div class="bad">${esc(L.err)}</div>${L.needsAdult ? '' : '<div class="hint">You can still try the download.</div>'}</div>`; return; }
-  if (d.kind==='story'){
-    const chips = [
-      d.chapters && (d.chapters + (d.chapters_total ? '/'+d.chapters_total : '') + (d.chapters==='1' ? ' chapter' : ' chapters')),
-      d.words && d.words + ' words', d.status, d.rating, d.fandoms && d.fandoms.split(',')[0]
-    ].filter(Boolean).map(c => `<span>${esc(c)}</span>`).join('');
-    box.innerHTML = `<div class="pv"><div class="t">${esc(d.title)}</div>
-      <div class="by">${d.author ? 'by '+esc(d.author) : ''}</div>
-      <div class="chips">${chips}</div>
-      ${d.summary ? `<div class="sum" id="sum">${esc(d.summary)}</div>` : ''}
-      ${d.series && d.series_url ? `<button type="button" class="link" data-series="${esc(d.series_url)}">Part of “${esc(d.series)}” — view the whole series ›</button>` : ''}</div>`;
-    return;
-  }
-  const total = d.works.length;
-  const rows = d.works.map(w => `<label class="work"><input type="checkbox" data-n="${w.n}" ${sel.has(w.n)?'checked':''}>
-      <div><div class="wt">${w.n}. ${esc(w.title)}</div>
-      <div class="wm">${[w.author, w.words && w.words+' words', w.chapters && w.chapters+' ch', w.status].filter(Boolean).map(esc).join(' · ')}</div></div></label>`).join('');
-  box.innerHTML = `<div class="pv"><div class="t">${esc(d.name)}</div>
-    <div class="by">Series · ${total} work${total===1?'':'s'}${d.status ? ' · '+esc(d.status) : ''}</div>
-    ${d.desc ? `<div class="sum" id="sum">${esc(d.desc)}</div>` : ''}
-    <div class="tools">
-      <button type="button" class="sec" data-sel="all">All</button>
-      <button type="button" class="sec" data-sel="none">None</button>
-    </div>
-    <div class="tools" style="margin-top:0">
-      <span class="count">Works</span>
-      <input type="number" id="rFrom" min="1" max="${total}" value="1" inputmode="numeric" aria-label="From work">
-      <span class="count">to</span>
-      <input type="number" id="rTo" min="1" max="${total}" value="${total}" inputmode="numeric" aria-label="To work">
-      <button type="button" class="sec" data-sel="range">Select range</button>
-    </div>
-    <div class="works">${rows}</div>
-    <div class="count" id="selCount" style="margin-top:8px"></div>
-    <label class="chk" style="margin-top:8px"><input type="checkbox" id="keepParts"> Also keep each work as its own EPUB</label></div>`;
-  updateSelCount();
-}
-function updateSelCount(){
-  const el = $('#selCount'); if (el && L.data) el.textContent = sel.size + ' of ' + L.data.works.length + ' selected';
-  updateGo();
-}
-$('#preview').addEventListener('click', e => {
-  const s = e.target.closest('[data-sel]'), sr = e.target.closest('[data-series]');
-  if (e.target.id==='sum') e.target.classList.toggle('open');
-  if (sr){ $('#url').value = sr.dataset.series; startLookup(); return; }
-  if (!s || !L.data || L.data.kind!=='series') return;
-  const n = L.data.works.length;
-  if (s.dataset.sel==='all') sel = new Set(L.data.works.map(w=>w.n));
-  else if (s.dataset.sel==='none') sel = new Set();
-  else {
-    let a = parseInt($('#rFrom').value)||1, b = parseInt($('#rTo').value)||n;
-    if (a>b) [a,b]=[b,a];
-    sel = new Set(L.data.works.map(w=>w.n).filter(x => x>=a && x<=b));
-  }
-  document.querySelectorAll('#preview [data-n]').forEach(c => c.checked = sel.has(+c.dataset.n));
-  updateSelCount();
-});
-$('#preview').addEventListener('change', e => {
-  const c = e.target.closest('[data-n]'); if (!c) return;
-  c.checked ? sel.add(+c.dataset.n) : sel.delete(+c.dataset.n);
-  updateSelCount();
-});
-
-function updateGo(){
-  const go = $('#go'), update = $('#mode').value==='update';
-  go.disabled = L.state==='loading';
-  if (L.state==='loading') go.textContent = 'Looking up…';
-  else if (L.state==='ready' && L.data.kind==='series') go.textContent = sel.size ? `Download merged EPUB (${sel.size} work${sel.size===1?'':'s'})` : 'Select at least one work';
-  else if (L.state==='error' && !L.needsAdult) go.textContent = 'Try the download anyway';
-  else go.textContent = update ? 'Update EPUB' : 'Download EPUB';
-}
-$('#mode').addEventListener('change', updateGo);
-$('#adult').addEventListener('change', () => { if (L.needsAdult && validUrl($('#url').value.trim())) startLookup(); });
-
-$('#url').addEventListener('input', e => {
-  const v = $('#url').value.trim();
-  $('#clearUrl').hidden = !v;
-  clearTimeout(L.timer);
-  if (L.state!=='idle') resetLookup();
-  if (validUrl(v)) L.timer = setTimeout(startLookup, e.inputType==='insertFromPaste' ? 0 : 800);
-});
-$('#clearUrl').addEventListener('click', () => { $('#url').value=''; $('#clearUrl').hidden=true; resetLookup(); $('#url').focus(); });
-
-/* ================= cover picker ================= */
-let cover = {token:null, thumb:null};
-function renderCover(){
-  $('#coverThumb').style.backgroundImage = cover.thumb ? `url(${cover.thumb})` : '';
-  $('#coverThumb').classList.toggle('has', !!cover.thumb);
-  $('#coverLabel').textContent = cover.token ? 'Custom cover' : 'Cover: whatever the story has';
-  $('#clearCover').hidden = !cover.token;
-  $('#pickCover').textContent = cover.token ? 'Change' : 'Choose';
-}
-async function prepareImage(file){
-  // Keep ordinary JPEG/PNG files as they are; shrink huge or unusual ones (WebP, HEIC…) to a JPEG.
-  if (/^image\/(jpeg|png)$/.test(file.type) && file.size <= 3*1024*1024) return file;
-  let bmp;
-  if (window.createImageBitmap) bmp = await createImageBitmap(file);
-  else bmp = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = URL.createObjectURL(file); });
-  const w = bmp.width, h = bmp.height, k = Math.min(1, 1800/Math.max(w,h));
-  const c = document.createElement('canvas'); c.width = Math.round(w*k); c.height = Math.round(h*k);
-  const x = c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(bmp,0,0,c.width,c.height);
-  return await new Promise(res => c.toBlob(res, 'image/jpeg', 0.92));
-}
-async function uploadImage(file, path, extra){
-  const blob = await prepareImage(file);
-  const fd = new FormData(); fd.append('file', blob, 'cover.' + (blob.type==='image/png' ? 'png' : 'jpg'));
-  if (extra) for (const k in extra) fd.append(k, extra[k]);
-  const r = await fetch(path, {method:'POST', body:fd}); let j={}; try{ j=await r.json(); }catch(e){}
-  if (!r.ok) throw new Error(j.error || 'Upload failed');
-  return {json:j, blob};
-}
-$('#pickCover').addEventListener('click', () => $('#coverFile').click());
-$('#clearCover').addEventListener('click', () => { cover = {token:null, thumb:null}; renderCover(); });
-$('#coverFile').addEventListener('change', async e => {
-  const f = e.target.files[0]; e.target.value=''; if (!f) return;
-  try { const {json, blob} = await uploadImage(f, '/api/cover'); cover = {token:json.token, thumb:URL.createObjectURL(blob)}; renderCover(); }
-  catch(err){ toast(err.message || "Couldn't use that image"); }
-});
-let pendingBook = null;
-$('#bookCoverFile').addEventListener('change', async e => {
-  const f = e.target.files[0]; e.target.value=''; if (!f || !pendingBook) return;
-  try { await uploadImage(f, '/api/library/'+encodeURIComponent(pendingBook)+'/cover'); toast('Cover changed'); loadLibrary(); }
-  catch(err){ toast(err.message || "Couldn't change the cover"); }
-  pendingBook = null;
-});
-
-/* ================= downloads ================= */
-function jobHTML(j){
-  const name = j.title || j.url;
-  let icon, sub = '', extra = '', action = '';
-  if (j.status==='done'){
-    icon = '<div class="dot ok">✓</div>';
-    sub = j.note ? esc(j.note) : 'Saved ' + esc(j.filename||'');
-    extra = `<div class="stat">${fmtDur(j.elapsed)} · ${j.requests} fetches · ${fmtDur(j.slept)} of that was pauses between requests</div>`;
-  } else if (j.status==='error'){
-    icon = '<div class="dot err">!</div>';
-    sub = `<span class="err">${esc(j.error||'Failed')}</span>` + (j.needs_adult ? ' Tick “I\'m 18+” and try again.' : '');
-  } else if (j.status==='cancelled'){
-    icon = '<div class="dot off">–</div>'; sub = 'Cancelled';
-  } else {
-    icon = '<div class="spin"></div>';
-    sub = j.status==='queued' ? 'Queued (waiting for the current download)' : esc([j.phase, j.detail].filter(Boolean).join(' · ') || 'Starting…');
-    const ind = j.progress==null;
-    extra = `<div class="bar ${ind?'ind':''}"><i style="${ind?'':'width:'+Math.round(j.progress*100)+'%'}"></i></div>`;
-    action = `<button type="button" class="x" data-cancel="${esc(j.id)}">Cancel</button>`;
-  }
-  return `<div class="job">${icon}<div class="u"><div class="n">${esc(name)}</div><div class="s ${j.status==='error'?'err':''}">${sub}</div>${extra}</div>${action}</div>`;
-}
+ 
 function renderJobs(){
   const list = [...jobs.values()].reverse();
   $('#jobsCard').hidden = !list.length;
-  $('#jobs').innerHTML = list.map(jobHTML).join('');
+  $('#jobs').innerHTML = list.map(j => {
+    const icon = j.status==='done' ? '<div class="dot ok">✓</div>'
+      : j.status==='error' ? '<div class="dot err">!</div>' : '<div class="spin"></div>';
+    const sub = j.status==='done' ? 'Saved ' + esc(j.filename)
+      : j.status==='error' ? '<span class="s err">'+esc(j.error||'Failed')+'</span>'
+      : (j.status==='queued' ? 'Queued…' : 'Fetching chapters…' + (j.tail ? '<br>' + esc(j.tail) : ''));
+    return `<div class="job">${icon}<div class="u">${esc(j.url)}<div class="s">${sub}</div></div></div>`;
+  }).join('');
 }
-$('#jobs').addEventListener('click', async e => {
-  const b = e.target.closest('[data-cancel]'); if (!b) return;
-  b.disabled = true; b.textContent = 'Cancelling…';
-  try { const j = await api('/api/jobs/'+b.dataset.cancel+'/cancel', {}); jobs.set(j.id, j); renderJobs(); } catch(err){ toast(err.message); }
-});
+ 
 async function poll(id){
   try {
-    const j = await api('/api/jobs/'+id);
+    const r = await fetch('/api/jobs/'+id); const j = await r.json();
     jobs.set(id, j); renderJobs();
     if (j.status==='done'){
-      if (j.filename){ loadLibrary(); if (A && A.hasFolder()) A.saveToFolder(j.filename); toast('EPUB ready'); }
-      else toast(j.note || 'Done');
+      toast('EPUB ready'); loadLibrary();
+      if (A && A.hasFolder()) A.saveToFolder(j.filename);   // copy into the chosen folder
       return;
     }
-    if (j.status==='error' || j.status==='cancelled') return;
+    if (j.status==='error'){ return; }
   } catch(e){}
-  setTimeout(()=>poll(id), 1000);
+  setTimeout(()=>poll(id), 1500);
 }
-
+ 
 $('#form').addEventListener('submit', async e => {
   e.preventDefault();
   const url = $('#url').value.trim();
-  if (!validUrl(url)){ toast('Paste a story or series link first'); return; }
-  const body = {url, mode:$('#mode').value, adult:$('#adult').checked, cover_token:cover.token};
-  let label = url;
-  if (L.state==='ready' && L.data.kind==='series'){
-    const picked = L.data.works.filter(w => sel.has(w.n));
-    if (!picked.length){ toast('Select at least one work'); return; }
-    Object.assign(body, {kind:'series', works:picked, name:L.data.name, desc:L.data.desc, desc_html:L.data.desc_html,
-                         total:L.data.works.length, keep_parts:!!($('#keepParts')||{}).checked});
-    label = L.data.name;
-  } else if (L.state==='ready'){ label = L.data.title; }
   $('#go').disabled = true;
   try {
-    const r = await api('/api/download', body);
-    jobs.set(r.id, {id:r.id, url, title:label, status:'queued'}); renderJobs(); poll(r.id);
-    $('#url').value=''; $('#clearUrl').hidden=true; resetLookup();
-    cover = {token:null, thumb:null}; renderCover();
+    const r = await fetch('/api/download', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({url, mode:$('#mode').value, adult:$('#adult').checked})});
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error||'Request failed');
+    jobs.set(j.id, {id:j.id, url, status:'queued'}); renderJobs(); poll(j.id);
+    $('#url').value='';
   } catch(err){ toast(err.message); }
-  updateGo();
+  $('#go').disabled = false;
 });
-
-/* ================= library ================= */
+ 
 async function loadLibrary(){
-  const items = await api('/api/library');
+  const items = await (await fetch('/api/library')).json();
   $('#library').innerHTML = items.length ? items.map(b => `
     <div class="book">
       <div class="t"><div class="n">${esc(b.name.replace(/\.epub$/,'').replace(/_/g,' '))}</div>
         <div class="m">${fmtSize(b.size)} · ${fmtDate(b.modified)}</div></div>
       ${navigator.share ? `<button class="icon" data-share="${esc(b.name)}" aria-label="Share">⇪</button>` : ''}
-      <button class="icon" data-cover="${esc(b.name)}" aria-label="Change cover">🖼</button>
       <a class="icon open" href="/files/${encodeURIComponent(b.name)}" download aria-label="Save and open">↓</a>
       <button class="icon" data-del="${esc(b.name)}" aria-label="Delete">🗑</button>
     </div>`).join('') : '<div class="empty">No EPUBs yet. Paste a link above.</div>';
 }
+ 
 $('#library').addEventListener('click', async e => {
-  const del = e.target.closest('[data-del]'), sh = e.target.closest('[data-share]'), cv = e.target.closest('[data-cover]');
-  if (cv){ pendingBook = cv.dataset.cover; $('#bookCoverFile').click(); }
-  else if (del){
+  const del = e.target.closest('[data-del]'), sh = e.target.closest('[data-share]');
+  if (del){
     if (!confirm('Delete this EPUB?')) return;
     await fetch('/api/library/'+encodeURIComponent(del.dataset.del), {method:'DELETE'});
     loadLibrary();
@@ -544,8 +264,8 @@ $('#library').addEventListener('click', async e => {
     } catch(err){ if (err.name!=='AbortError') toast('Share failed'); }
   }
 });
-
-/* ================= settings ================= */
+ 
+/* ---------------- settings ---------------- */
 function fillSettings(s){
   $('#s_filename').value = s.filename_template;
   $('#s_epub').value = s.epub_version;
@@ -557,8 +277,6 @@ function fillSettings(s){
   $('#s_font').value = s.font_size_pct;
   $('#s_margin').value = s.margin_pct;
   $('#s_line').value = s.line_height;
-  $('#s_delay').value = s.request_delay;
-  $('#s_coverch1').checked = !!s.cover_in_chapter1;
   $('#s_extra').value = s.extra_ini;
 }
 function readSettings(){
@@ -573,22 +291,27 @@ function readSettings(){
     font_size_pct: $('#s_font').value,
     margin_pct: $('#s_margin').value,
     line_height: $('#s_line').value,
-    request_delay: $('#s_delay').value,
-    cover_in_chapter1: $('#s_coverch1').checked,
     extra_ini: $('#s_extra').value,
   };
 }
-async function loadSettings(){ try { fillSettings((await api('/api/settings')).settings); } catch(e){} }
+async function loadSettings(){
+  try { fillSettings((await (await fetch('/api/settings')).json()).settings); } catch(e){}
+}
 $('#saveSettings').addEventListener('click', async () => {
-  try { fillSettings((await api('/api/settings', readSettings())).settings); toast('Settings saved'); }
-  catch(e){ toast('Could not save settings'); }
+  try {
+    const r = await fetch('/api/settings', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(readSettings())});
+    fillSettings((await r.json()).settings);   // show what was actually saved (values are sanitised)
+    toast('Settings saved');
+  } catch(e){ toast('Could not save settings'); }
 });
 $('#resetSettings').addEventListener('click', async () => {
   if (!confirm('Reset all settings to the defaults?')) return;
-  fillSettings((await api('/api/settings/reset', {})).settings); toast('Defaults restored');
+  const r = await fetch('/api/settings/reset', {method:'POST'});
+  fillSettings((await r.json()).settings);
+  toast('Defaults restored');
 });
-
-/* ================= save folder (Android app only) ================= */
+ 
+/* ---------------- save folder (Android app only) ---------------- */
 function refreshFolder(){
   if (!A) return;
   $('#folderGroup').hidden = false;
@@ -602,13 +325,15 @@ if (A){
   $('#clearFolder').addEventListener('click', () => { A.clearFolder(); refreshFolder(); toast('Using Downloads/FicGrab'); });
   refreshFolder();
 }
-
-// ?url= (share target / bookmarklet) pre-fills the box and looks it up
+ 
+// Handle ?url= (e.g. from a share target / bookmarklet) and register SW for installability
 const qs = new URLSearchParams(location.search);
 const shared = qs.get('url') || qs.get('text');
-if (shared) { const m = shared.match(/https?:\/\/\S+/); if (m){ $('#url').value = m[0]; $('#clearUrl').hidden = false; setTimeout(startLookup, 300); } }
+if (shared) { const m = shared.match(/https?:\/\/\S+/); if (m) $('#url').value = m[0]; }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
-renderCover(); updateGo(); loadLibrary(); loadSettings();
+loadLibrary();
+loadSettings();
 </script>
 </body>
 </html>
+ 
