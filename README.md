@@ -18,6 +18,8 @@ nothing goes through a server of ours: the app talks directly to the story site.
   FanFicFare option.
 - **Fast by default, polite when needed.** See [Speed and rate limits](#speed-and-rate-limits).
 
+  **Note:** It is fast at installing, but takes a while to read story info due to current Ao3 rate limits.
+
 ## Install
 
 Get the latest `FicGrab-x.y.z.apk` from the repository's **Releases** page and open it on your
